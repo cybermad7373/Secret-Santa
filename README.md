@@ -8,14 +8,16 @@ M0 (foundation) in progress: Next.js app, Prisma schema and first migration, Aut
 
 ## Documents
 
-| Doc                                          | What it covers                                                     |
-| -------------------------------------------- | ------------------------------------------------------------------ |
-| [docs/SPEC.md](docs/SPEC.md)                 | Product behavior, the single source of truth                       |
-| [docs/REVIEW.md](docs/REVIEW.md)             | Gaps found in the original spec, how v2 fixes them, open questions |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Stack, layers, scheduling, encryption, auth, authorization         |
-| [docs/DATA-MODEL.md](docs/DATA-MODEL.md)     | Database schema                                                    |
-| [docs/API.md](docs/API.md)                   | Endpoint list with allowed phases                                  |
-| [docs/ROADMAP.md](docs/ROADMAP.md)           | Milestones M0–M5                                                   |
+| Doc                                                        | What it covers                                                                |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [docs/SPEC.md](docs/SPEC.md)                               | Product behavior, the single source of truth                                  |
+| [docs/REVIEW.md](docs/REVIEW.md)                           | Gaps found in the original spec, how v2 fixes them, open questions            |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)               | Stack, layers, scheduling, encryption, auth, authorization                    |
+| [docs/DATA-MODEL.md](docs/DATA-MODEL.md)                   | Database schema                                                               |
+| [docs/API.md](docs/API.md)                                 | Endpoint list with allowed phases                                             |
+| [docs/ROADMAP.md](docs/ROADMAP.md)                         | Milestones M0–M5                                                              |
+| [docs/DEPLOY.md](docs/DEPLOY.md)                           | Environments, release steps, Gmail email token: getting, installing, renewing |
+| [docs/GMAIL-TOKEN-EXPIRED.md](docs/GMAIL-TOKEN-EXPIRED.md) | Runbook: sign-in emails stopped because the Gmail token expired               |
 
 ## Planned stack
 

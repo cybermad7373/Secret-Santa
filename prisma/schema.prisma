@@ -23,8 +23,9 @@ model User {
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  accounts     Account[]
-  sessions     Session[]
+  accounts           Account[]
+  sessions           Session[]
+  passwordCredential PasswordCredential?
   ownedRooms   Room[]        @relation("RoomOwner")
   roomAdmins   RoomAdmin[]
   participants Participant[]
@@ -81,6 +82,57 @@ model MagicLinkBinding {
   expires    DateTime @db.Timestamptz(3)
 
   @@map("magic_link_bindings")
+}
+
+// ---------- Email + password accounts (SPEC §2) ----------
+
+// One row per user who has set a password. Kept out of `users` so the Auth.js
+// adapter never loads the hash with the user.
+model PasswordCredential {
+  userId    String   @id @map("user_id") @db.Uuid
+  // scrypt$<log2 N>$<r>$<p>$<salt>$<key>; see src/server/auth/password-hash.ts
+  hash      String
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_credentials")
+}
+
+enum AuthTokenPurpose {
+  SIGNUP
+  PASSWORD_RESET
+}
+
+// Single-use links for sign-up confirmation and password reset. Only hashes
+// are stored. Redemption also needs the nonce cookie of the browser that asked
+// for the link (same binding as magic links). A pending sign-up keeps the
+// chosen name and password hash here; no user row exists until it is confirmed.
+model AuthToken {
+  tokenHash    String           @id @map("token_hash")
+  purpose      AuthTokenPurpose
+  // Normalized (lowercased) email the link was sent to.
+  email        String
+  name         String?          @db.VarChar(60)
+  passwordHash String?          @map("password_hash")
+  nonceHash    String           @map("nonce_hash")
+  expires      DateTime         @db.Timestamptz(3)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([email, purpose])
+  @@index([expires])
+  @@map("auth_tokens")
+}
+
+// Fixed-window counters for rate limits. `key` is "<scope>:<sha256 of subject>",
+// so no raw email or IP address is stored.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime @map("reset_at") @db.Timestamptz(3)
+
+  @@index([resetAt])
+  @@map("rate_limits")
 }
 
 // ---------- Rooms ----------

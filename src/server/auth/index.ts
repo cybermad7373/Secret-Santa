@@ -11,6 +11,7 @@ import { log } from "@/server/log";
 import { normalizeEmail } from "@/lib/email-address";
 import { MAGIC_LINK_TTL_SECONDS } from "./magic-link-binding";
 import { sendMagicLinkEmail } from "@/server/email/magic-link";
+import { SESSION_MAX_AGE_SECONDS, SESSION_UPDATE_AGE_SECONDS, secureCookies } from "./session";
 
 export const MAGIC_LINK_PROVIDER_ID = "resend";
 
@@ -47,9 +48,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
   adapter: PrismaAdapter(prisma),
   providers: providers(),
   secret: env().AUTH_SECRET,
-  session: { strategy: "database", maxAge: 30 * 24 * 60 * 60, updateAge: 24 * 60 * 60 },
+  session: { strategy: "database", maxAge: SESSION_MAX_AGE_SECONDS, updateAge: SESSION_UPDATE_AGE_SECONDS },
   pages: { signIn: "/login", verifyRequest: "/login/check-email", error: "/login" },
   trustHost: true,
+  // Explicit so password sign-in (./session.ts) sets the same cookie name.
+  useSecureCookies: secureCookies(),
   logger: {
     error: (error) => log.error({ err: { name: error.name } }, "auth error"),
     warn: (code) => log.warn({ code }, "auth warning"),
