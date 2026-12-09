@@ -1,0 +1,227 @@
+// Secret Santa schema. See docs/DATA-MODEL.md.
+// Columns ending in Enc hold AES-256-GCM ciphertext under the room key and are
+// read only by repositories in src/server/db.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Auth.js ----------
+
+model User {
+  id            String    @id @default(uuid()) @db.Uuid
+  // Always stored lowercased.
+  email         String    @unique
+  emailVerified DateTime? @map("email_verified") @db.Timestamptz(3)
+  name          String?
+  image         String?
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  accounts     Account[]
+  sessions     Session[]
+  ownedRooms   Room[]        @relation("RoomOwner")
+  roomAdmins   RoomAdmin[]
+  participants Participant[]
+  auditEntries AuditLog[]
+
+  @@map("users")
+}
+
+model Account {
+  userId            String  @map("user_id") @db.Uuid
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  sessionToken String   @id @map("session_token")
+  userId       String   @map("user_id") @db.Uuid
+  expires      DateTime @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime @db.Timestamptz(3)
+
+  @@id([identifier, token])
+  @@map("verification_tokens")
+}
+
+// Browser binding for magic links (SPEC §2): the hash of a nonce cookie set
+// in the browser that asked for the link. Redemption must present the cookie.
+model MagicLinkBinding {
+  identifier String   @id
+  nonceHash  String   @map("nonce_hash")
+  expires    DateTime @db.Timestamptz(3)
+
+  @@map("magic_link_bindings")
+}
+
+// ---------- Rooms ----------
+
+enum RoomStatus {
+  DRAFT
+  OPEN
+  LOCKED
+  ASSIGNED
+  GIFT_DROP
+  COLLECTION
+  GUESSING
+  REVEALED
+  ARCHIVED
+  CANCELLED
+}
+
+enum AssignmentMode {
+  RANDOM
+  RING
+}
+
+enum ArchiveMode {
+  KEEP_PUBLIC
+  DELETE_ALL
+}
+
+model Room {
+  id                String         @id @default(uuid()) @db.Uuid
+  code              String         @unique @db.Char(8)
+  joinToken         String         @unique @map("join_token")
+  ownerId           String         @map("owner_id") @db.Uuid
+  name              String         @db.VarChar(80)
+  description       String?        @db.VarChar(500)
+  status            RoomStatus     @default(DRAFT)
+  version           Int            @default(0)
+  expectedCount     Int?           @map("expected_count")
+  budgetMin         Decimal?       @map("budget_min") @db.Decimal(10, 2)
+  budgetMax         Decimal?       @map("budget_max") @db.Decimal(10, 2)
+  currency          String         @default("USD") @db.Char(3)
+  timezone          String
+  joinDeadline      DateTime?      @map("join_deadline") @db.Timestamptz(3)
+  dropStart         DateTime?      @map("drop_start") @db.Timestamptz(3)
+  dropEnd           DateTime?      @map("drop_end") @db.Timestamptz(3)
+  collectionAt      DateTime?      @map("collection_at") @db.Timestamptz(3)
+  guessOpenAt       DateTime?      @map("guess_open_at") @db.Timestamptz(3)
+  revealAt          DateTime?      @map("reveal_at") @db.Timestamptz(3)
+  nextDeadlineAt    DateTime?      @map("next_deadline_at") @db.Timestamptz(3)
+  location          String?        @db.VarChar(200)
+  allowedDomains    String[]       @default([]) @map("allowed_domains")
+  adminParticipates Boolean        @default(true) @map("admin_participates")
+  assignmentMode    AssignmentMode @default(RANDOM) @map("assignment_mode")
+  scoringEnabled    Boolean        @default(true) @map("scoring_enabled")
+  guessingEnabled   Boolean?       @map("guessing_enabled")
+  archiveAfterDays  Int            @default(30) @map("archive_after_days")
+  archiveMode       ArchiveMode    @default(KEEP_PUBLIC) @map("archive_mode")
+  wrappedRoomKey    Bytes?         @map("wrapped_room_key")
+  keyVersion        Int?           @map("key_version")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  publishedAt       DateTime?      @map("published_at") @db.Timestamptz(3)
+  revealedAt        DateTime?      @map("revealed_at") @db.Timestamptz(3)
+  archivedAt        DateTime?      @map("archived_at") @db.Timestamptz(3)
+
+  owner        User          @relation("RoomOwner", fields: [ownerId], references: [id])
+  admins       RoomAdmin[]
+  participants Participant[]
+  auditLog     AuditLog[]
+
+  @@index([nextDeadlineAt])
+  @@index([ownerId])
+  @@map("rooms")
+}
+
+enum RoomAdminRole {
+  OWNER
+  CO_ADMIN
+}
+
+model RoomAdmin {
+  roomId String        @map("room_id") @db.Uuid
+  userId String        @map("user_id") @db.Uuid
+  role   RoomAdminRole
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, userId])
+  @@index([userId])
+  @@map("room_admins")
+}
+
+enum ParticipantStatus {
+  ACTIVE
+  LEFT
+  REMOVED
+  WITHDRAWN
+}
+
+enum SantaState {
+  HAS_SANTA
+  NO_SANTA
+  OFFLINE_HANDLING
+}
+
+model Participant {
+  id             String            @id @default(uuid()) @db.Uuid
+  roomId         String            @map("room_id") @db.Uuid
+  userId         String            @map("user_id") @db.Uuid
+  displayName    String            @map("display_name") @db.VarChar(40)
+  // lower(trim(display_name)); enforces case-insensitive uniqueness per room.
+  displayNameKey String            @map("display_name_key") @db.VarChar(40)
+  status         ParticipantStatus @default(ACTIVE)
+  santaState     SantaState        @default(HAS_SANTA) @map("santa_state")
+  acknowledgedAt DateTime?         @map("acknowledged_at") @db.Timestamptz(3)
+  joinedAt       DateTime          @default(now()) @map("joined_at") @db.Timestamptz(3)
+  withdrawnAt    DateTime?         @map("withdrawn_at") @db.Timestamptz(3)
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([roomId, userId])
+  @@unique([roomId, displayNameKey])
+  @@index([userId])
+  @@map("participants")
+}
+
+// Append-only. meta must never contain secrets (receiver ids, wishlist, card text).
+model AuditLog {
+  id         String      @id @default(uuid()) @db.Uuid
+  roomId     String      @map("room_id") @db.Uuid
+  // null = system
+  actorId    String?     @map("actor_id") @db.Uuid
+  action     String
+  fromStatus RoomStatus? @map("from_status")
+  toStatus   RoomStatus? @map("to_status")
+  meta       Json        @default("{}")
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  room  Room  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([roomId, createdAt])
+  @@map("audit_log")
+}

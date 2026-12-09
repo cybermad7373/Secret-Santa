@@ -1,0 +1,262 @@
+## Secret Santa Application — Complete End-to-End Specification
+
+This covers everything from the first login to room archival, with the rules that close every loophole we discussed. Treat it as the single source of truth for the build.
+
+---
+
+## 1. Roles
+
+| Role | Who | Key powers |
+|---|---|---|
+| **Admin** | Creates the room (can also be a participant) | Configures room, locks roster, triggers phases, moderates public lines, handles dropouts. **Never sees the giver → receiver mapping or private messages.** |
+| **Participant** | Anyone who joins via link/QR | Fills wishlist, sees their receiver, drops gift, writes reveal card, guesses, views final reveal. |
+| **System** | Scheduler + rules engine | Runs assignment, enforces phase gates, fires reminders and auto-reveal. |
+
+> Loophole closed: Admin cannot cheat by viewing assignments. If the admin plays, they are treated exactly like any participant for assignment data.
+
+---
+
+## 2. Identity & Access
+
+- **Login**: Office email with magic link or SSO (Microsoft/Google). No anonymous joins.
+- **One identity = one seat per room.** Re-scanning the QR just reopens the same seat.
+- **Display name** is unique within a room; the system auto-appends a suffix if a clash occurs and lets the user adjust.
+- **Session**: All sensitive views (receiver, private message) require an authenticated session — never accessible from an email link alone.
+
+> Loopholes closed: duplicate joins, impersonation, someone joining as "John" twice, sharing the email link to leak a receiver.
+
+---
+
+## 3. Room Lifecycle (State Machine)
+
+```
+DRAFT → OPEN → LOCKED → ASSIGNED → GIFT_DROP → COLLECTION → GUESSING → REVEALED → ARCHIVED
+```
+
+Transitions are **one-directional** except `LOCKED → OPEN` (allowed only before assignment). Every transition is logged (who, when).
+
+### 3.1 DRAFT — Admin creates room
+
+Admin provides:
+
+- Room name, optional description
+- **Expected participant count** (used for lock confirmation)
+- **Budget** (min–max) and currency
+- **Dates**: join deadline, gift-drop window (start/end), collection time, guessing opens, **auto-reveal time**
+- **Drop location** text (e.g., "Pantry, 3rd floor, under the tree")
+- **Exclusion rules** (optional): pairs who must not be matched (manager/report, couples, last year's pairs)
+- Whether **admin participates**
+- Whether **scoring/leaderboard** is enabled
+
+System generates: 6–8 character **room code**, join link, and QR.
+
+### 3.2 OPEN — Participants join
+
+Participant:
+
+- Scans QR / opens link → logs in → lands in room
+- Sets display name
+- Fills **wishlist**: likes, dislikes, sizes, allergies, "please avoid", optional links. Visible later **only to their Santa**.
+- Can leave the room freely at this stage
+
+Admin sees: joined count vs expected, list of names, and can remove a wrong entry.
+
+Rules:
+
+- Join closes at the join deadline **or** when admin locks — whichever first.
+- Minimum **3 participants** required to lock.
+
+### 3.3 LOCKED — Roster frozen
+
+- Admin clicks **Lock** → confirmation modal: "12 joined / 12 expected. Lock roster?"
+- After lock: no joins, no leaves. Wishlist still editable until gift drop starts.
+- Admin may **Re-open** only while the room is still in LOCKED (i.e., before assignment runs).
+- Admin clicks **Run Assignment**.
+
+### 3.4 ASSIGNED — Secret pairing
+
+System runs a **derangement with constraints**:
+
+1. Shuffle participants; attempt a single cycle (A→B→C→…→A) which guarantees no self-match and a connected ring.
+2. Validate against exclusion rules; if violated, reshuffle (cap at N attempts; if impossible, inform admin that exclusions are too strict).
+3. Store mapping **encrypted**; expose it only via per-user API calls that return *only that user's receiver*.
+
+Each participant:
+
+- Sees "You are Secret Santa for **[Name]**" + their wishlist + budget + key dates
+- Receives an email: "Your match is ready — open the app to see." (Email does **not** contain the name, to prevent forwarding/leaks.)
+- Must tap **"I've seen my match"** (acknowledgement) — admin sees count of acknowledgements, not names.
+
+Admin sees only: *Assigned ✔ / Acknowledged 10/12.*
+
+**Dropout handling (after assignment, before drop):**
+
+- Admin marks a participant **Withdrawn**.
+- System re-links: the withdrawn person's **giver** now gets the withdrawn person's **receiver**. Only one person is affected and gets a notification: "Your match has changed, please check the app."
+- The withdrawn person's gift (if any) is not expected; they are excluded from guessing and reveal.
+- If a dropout happens **after gifts are dropped**, no re-link; admin marks the affected receiver as "to be handled offline" and the dashboard shows it honestly.
+
+### 3.5 GIFT_DROP — Buy, tag, place
+
+Opens automatically at drop-window start.
+
+Participant actions:
+
+1. **Print/Show gift tag** — app generates a tag with only the **receiver's name** and room name. No giver info anywhere.
+2. **Mark "Gift placed"** — timestamped. Required.
+3. **Write Reveal Card** (unlocked only after "Gift placed"):
+   - **Public section** — "Describe [Receiver] in a few lines" (shown to everyone at reveal). Character limit, e.g., 300.
+   - **Private section** — "Your personal message to [Receiver]" (shown only to the receiver). Limit, e.g., 1000.
+   - On-screen hint: *"Don't mention anything only you would know — it gives you away!"*
+   - Editable until the collection phase starts.
+
+Admin sees: *Gifts placed 9/12* and can send a **reminder** to those pending (system sends; admin doesn't see who's whose).
+
+System: reminder emails at T-24h and T-2h before drop deadline to anyone not marked placed.
+
+Rules:
+
+- Reveal card submission is **mandatory** for the guessing phase to be meaningful, but if missing at reveal time the system substitutes: *"Your Santa was a little shy this year 🎅"* (public) and no private message.
+
+### 3.6 COLLECTION — Pick up gifts
+
+- At collection time, everyone goes to the drop spot and picks up the gift with their name.
+- Each participant taps **"Gift collected"**.
+- If a gift is missing (giver never placed), the receiver can flag **"My gift isn't here"** → admin is notified with the *receiver's* name only and handles it offline (e.g., backup gift). The giver who defaulted is privately nudged by the system.
+- Admin can **force-advance** to Guessing when most have collected, so one absentee doesn't block the room.
+
+### 3.7 GUESSING — Who was my Santa?
+
+Opens when admin advances, or automatically at the configured time.
+
+Per participant:
+
+- Guess list = all active room members **except themselves**.
+- **3 attempts.** Feedback is strictly *"Not them — 2 attempts left"* or *"Correct!"*. No hints, no elimination clues.
+- Guesses are final once submitted; no undo.
+- Public personality lines are **not** shown yet (they could leak identity by writing style). Only the gift itself is the clue.
+- Optional scoring: 1st attempt = 3 pts, 2nd = 2, 3rd = 1, missed = 0.
+
+Participants who ran out of attempts simply wait; nothing is revealed to them until global reveal.
+
+### 3.8 REVEALED — The big moment
+
+Triggered by **admin "Reveal"** or the **auto-reveal timer** (whichever first — the timer ensures it never gets stuck).
+
+Everyone's dashboard shows:
+
+- **Who gave to whom** — full list for the whole room
+- **Public personality lines** for every receiver, with their Santa's name
+- **Own private message** — visible only to the receiver, only when logged in, never emailed
+- Guess results for everyone (correct on attempt #, or missed) and the **leaderboard** if enabled
+- A simple **"Thank my Santa"** reaction (emoji/one-liner) so the gifter gets something back
+
+Admin moderation:
+
+- Can **hide** any public line (replaced with "[hidden by admin]"). Cannot read private messages.
+
+### 3.9 ARCHIVED — Clean-up
+
+- Room becomes read-only after reveal.
+- Auto-archive after configurable N days (e.g., 30): private messages and wishlists are **deleted**; only the pairing list and public lines remain, or everything is deleted if the admin chooses.
+- Admin can export the public summary (pairs + public lines) — exports **never** include private messages or wishlists.
+
+---
+
+## 4. Rules Summary — Loophole Checklist
+
+| Risk | Control |
+|---|---|
+| Self-assignment | Single-cycle derangement |
+| Admin peeks at pairs / messages | Admin-blind data model; encrypted mapping; per-user access only |
+| Email forwarded to leak match | Emails never contain names or messages, only links to log in |
+| Duplicate joins / name clash | One identity per room, unique display names |
+| Late joiners | Rejected after lock; re-open possible only before assignment |
+| Dropouts | Withdraw + single re-link before drop; honest flag after drop |
+| Gift never placed | "Gift placed" gate, reminders, receiver flag, admin offline fallback |
+| Reveal card never written | Default text at reveal |
+| Writing style gives away identity | Public lines hidden during guessing |
+| Guess brute-forcing / undo | 3 final attempts, no hints |
+| Admin forgets to reveal | Auto-reveal timer |
+| One absentee blocks the room | Admin force-advance at each phase |
+| Private message leaks | Visible only to receiver, in-app, authenticated; excluded from emails/exports; deleted at archive |
+| Inappropriate public content | Admin hide action + character limits |
+| Phase skipping / tampering | Server-side state machine; every action validated against current phase; audit log |
+
+---
+
+## 5. Notifications
+
+| Event | Channel | Content (never includes secret data) |
+|---|---|---|
+| Joined room | In-app | Welcome, dates, budget |
+| Roster locked | Email + in-app | "Assignments coming soon" |
+| Assigned | Email + in-app | "Your match is ready — open the app" |
+| Match changed (dropout) | Email + in-app | "Please re-check your match" |
+| Drop reminder (T-24h, T-2h) | Email | Only to those not marked placed |
+| Collection open | Email + in-app | Location and time |
+| Guessing open | In-app + email | "Make your 3 guesses" |
+| Revealed | Email + in-app | "The reveal is live — log in" |
+| Archive warning | Email | "Private messages will be deleted on DD-MM-YYYY" |
+
+---
+
+## 6. Screens
+
+### Admin
+
+1. Create Room (config wizard)
+2. Room Dashboard — phase indicator, counts (joined / acknowledged / placed / collected / guessed), next action button, reminder button
+3. Participants — list, remove (before lock), withdraw (after)
+4. Moderation — public lines with hide toggle (available at reveal)
+5. Audit log
+
+### Participant
+
+1. Join / Set display name
+2. My Wishlist
+3. My Match — receiver name, their wishlist, budget, dates, printable tag, "Gift placed" button
+4. Reveal Card — public + private editors
+5. Collection — "Gift collected" / "Gift missing"
+6. Guess — 3-attempt picker
+7. Reveal Dashboard — pairs, public lines, my private message, leaderboard, thank-you
+
+---
+
+## 7. Data Model (Core)
+
+| Entity | Key fields |
+|---|---|
+| **User** | id, email, name |
+| **Room** | id, code, admin_id, name, budget_min/max, join_deadline, drop_start, drop_end, collection_at, guess_open_at, reveal_at, location, status, admin_participates, scoring_enabled, archive_after_days |
+| **Participant** | id, room_id, user_id, display_name, status (active/withdrawn), acknowledged_at |
+| **Wishlist** | participant_id, likes, dislikes, sizes, allergies, avoid, links |
+| **Exclusion** | room_id, participant_a, participant_b |
+| **Assignment** | room_id, giver_id, receiver_id (encrypted), created_at, version |
+| **GiftStatus** | assignment_id, placed_at, collected_at, missing_flagged_at |
+| **RevealCard** | assignment_id, public_text, private_text (encrypted), submitted_at, hidden_by_admin |
+| **Guess** | participant_id, attempt_no (1–3), guessed_participant_id, is_correct, created_at |
+| **AuditLog** | room_id, actor_id, action, from_status, to_status, timestamp |
+
+---
+
+## 8. Non-Functional Musts
+
+- **Authorization on every endpoint** — a participant can only ever read their own assignment, card, and guesses until REVEALED.
+- **Server-side phase checks** — the UI hiding a button is not enough; the API must reject out-of-phase actions.
+- **Encryption at rest** for assignment and private_text.
+- **Idempotent actions** — double-tapping "Gift placed" or re-running assignment doesn't corrupt state.
+- **Scheduler reliability** — auto-reveal and reminders must survive restarts (persisted jobs).
+- **Mobile-first UI** — most people will use it from their phone at the pantry.
+
+---
+
+## Summary
+
+- Nine clear phases with one-way transitions, each gated by explicit user confirmations.
+- Admin runs the event but is blind to the secrets.
+- Emails carry no secrets; everything sensitive lives behind login.
+- Every "what if" (dropouts, missing gifts, unwritten cards, forgetful admin, absentees) has a defined fallback.
+- Privacy ends cleanly with automatic deletion of private content.
+
+Would you like me to draw the room lifecycle as a flowchart, sketch the system architecture (frontend/backend/DB/scheduler), or write the detailed API endpoint list next?
