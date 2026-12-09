@@ -19,7 +19,7 @@ M0 (foundation) in progress: Next.js app, Prisma schema and first migration, Aut
 
 ## Planned stack
 
-Next.js (App Router, TypeScript) · PostgreSQL on Supabase · Prisma · Auth.js (Microsoft, Google, magic link) · Tailwind + shadcn/ui · Resend · Vitest, fast-check, Playwright · Vercel + Vercel Cron.
+Next.js (App Router, TypeScript) · PostgreSQL on Supabase · Prisma · Auth.js (Microsoft, Google, magic link) · Tailwind + shadcn/ui · Gmail API (OAuth), SMTP or Resend · Vitest, fast-check, Playwright · Vercel + Vercel Cron.
 
 ## Contributors
 
@@ -30,7 +30,7 @@ Next.js (App Router, TypeScript) · PostgreSQL on Supabase · Prisma · Auth.js 
 - Node.js 24 and npm 11
 - A hosted Postgres database URL
 - OAuth apps for Microsoft Entra ID and Google
-- An email provider API key
+- For sending email: a Gmail account authorized through OAuth (or SMTP credentials, or a Resend API key and a verified domain)
 
 Setup:
 

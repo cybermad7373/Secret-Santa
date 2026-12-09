@@ -4,19 +4,19 @@ Status: proposed. Decisions marked **(open)** are listed in [REVIEW.md §F](REVI
 
 ## 1. Stack
 
-| Concern       | Choice                                                            | Why                                                                                     |
-| ------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Framework     | Next.js (App Router) + TypeScript (strict)                        | One deployable for UI and API; server components keep secrets off the client by default |
-| Database      | Hosted PostgreSQL on Supabase (Postgres only, see DATABASE.md)    | No local Docker; managed backups                                                        |
-| ORM           | Prisma 7 + `@prisma/adapter-pg` (Supavisor pooler)                | Typed schema and migrations                                                             |
-| Auth          | Auth.js v5 — Microsoft Entra ID, Google, Email (magic link)       | SSO first; magic link fallback with custom browser binding                              |
-| Email         | Resend **(open)** via a transactional outbox                      | Simple API, React Email templates                                                       |
-| UI            | Tailwind CSS + shadcn/ui (Radix primitives)                       | Accessible components, mobile-first                                                     |
-| Validation    | Zod                                                               | Shared schemas for forms and API                                                        |
-| Scheduling    | Cron tick (Vercel Cron, every minute) + lazy per-request check    | No worker process needed; survives restarts                                             |
-| Hosting       | Vercel **(open)**                                                 | Native cron and preview deploys                                                         |
-| Tests         | Vitest, fast-check (property tests), Playwright (mobile viewport) |                                                                                         |
-| Errors / logs | Sentry + structured JSON logs (pino) with redaction               |                                                                                         |
+| Concern       | Choice                                                                                    | Why                                                                                                             |
+| ------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Framework     | Next.js (App Router) + TypeScript (strict)                                                | One deployable for UI and API; server components keep secrets off the client by default                         |
+| Database      | Hosted PostgreSQL on Supabase (Postgres only, see DATABASE.md)                            | No local Docker; managed backups                                                                                |
+| ORM           | Prisma 7 + `@prisma/adapter-pg` (Supavisor pooler)                                        | Typed schema and migrations                                                                                     |
+| Auth          | Auth.js v5 — Microsoft Entra ID, Google, Email (magic link)                               | SSO first; magic link fallback with custom browser binding                                                      |
+| Email         | Gmail API with OAuth (`gmail.send`) via a transactional outbox; SMTP and Resend supported | Free with no domain (about 500/day); a leaked token can only send, not read mail; switch with `EMAIL_TRANSPORT` |
+| UI            | Tailwind CSS + shadcn/ui (Radix primitives)                                               | Accessible components, mobile-first                                                                             |
+| Validation    | Zod                                                                                       | Shared schemas for forms and API                                                                                |
+| Scheduling    | Cron tick (Vercel Cron, every minute) + lazy per-request check                            | No worker process needed; survives restarts                                                                     |
+| Hosting       | Vercel **(open)**                                                                         | Native cron and preview deploys                                                                                 |
+| Tests         | Vitest, fast-check (property tests), Playwright (mobile viewport)                         |                                                                                                                 |
+| Errors / logs | Sentry + structured JSON logs (pino) with redaction                                       |                                                                                                                 |
 
 ## 2. Layers
 
@@ -156,7 +156,7 @@ A generated test iterates every API route × {anonymous, outsider, participant, 
 | ---------- | ------------------------ | ------------------------------------- | ----------------------------------- |
 | Local      | Supabase dev project     | Resend test mode or console transport | `npm run tick` script / manual call |
 | Preview    | Supabase preview project | Console transport                     | Disabled (manual tick endpoint)     |
-| Production | Supabase production      | Resend                                | Vercel Cron, every minute           |
+| Production | Supabase production      | Gmail API (OAuth)                     | Vercel Cron, every minute           |
 
 ## 9. CI
 

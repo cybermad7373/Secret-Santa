@@ -154,8 +154,8 @@ Two people with similar names, or a gift picked up by mistake.
 ## F. Open questions (need a decision)
 
 1. ~~**Hosted Postgres provider:** Neon or Supabase?~~ **Decided (2026-12-09): Supabase**, used only as hosted Postgres through Prisma (no supabase-js, Supabase Auth or RLS). See [DATABASE.md](DATABASE.md).
-2. **Email provider:** Resend (recommended) or Postmark or company SMTP?
-3. **Hosting:** Vercel (recommended, pairs with Vercel Cron) or self-hosted Node on a VM/container?
+2. ~~**Email provider:** Resend (recommended) or Postmark or company SMTP?~~ **Decided (2026-12-10): Gmail API with OAuth** (`EMAIL_TRANSPORT=gmail`, scope `gmail.send` only), because there is no owned domain to verify with Resend and an OAuth token cannot read the mailbox the way an app password can. Gmail SMTP (`smtp`) and Resend stay supported.
+3. ~~**Hosting:** Vercel (recommended, pairs with Vercel Cron) or self-hosted Node on a VM/container?~~ **Decided (2026-12-10): Vercel** (Hobby plan).
 4. **Guessing threshold:** keep 6 as the minimum for the guessing phase?
 5. **Default assignment mode:** uniform derangement (recommended) or ring?
 6. **Multi-tenant:** one company only, or any organization can sign up?

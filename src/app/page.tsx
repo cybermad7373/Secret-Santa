@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { auth, signOut } from "@/server/auth";
+import { auth, signOut, ssoProviders } from "@/server/auth";
+import { signInWithSso } from "@/app/login/actions";
 import { Magnetic } from "@/components/fx/magnetic";
 import { Reveal } from "@/components/fx/reveal";
 import { Tilt } from "@/components/fx/tilt";
+import { ProviderGlyph } from "@/components/provider-glyph";
+import { SubmitButton } from "@/components/submit-button";
 import { GiftHero, GiftStack, LockIcon, ShuffleIcon, SparkleIcon, UsersIcon } from "@/components/graphics";
 import { Bezel, Eyebrow, IslandNav, PillLink } from "@/components/ui";
 
@@ -41,7 +44,7 @@ const TICKER = [
 
 export default async function HomePage() {
   const session = await auth();
-  if (!session?.user) return <Landing />;
+  if (!session?.user) return <Landing google={ssoProviders().some((p) => p.id === "google")} />;
 
   return (
     <>
@@ -89,7 +92,7 @@ export default async function HomePage() {
   );
 }
 
-function Landing() {
+function Landing({ google }: { google: boolean }) {
   return (
     <>
       <IslandNav>
@@ -124,6 +127,7 @@ function Landing() {
               <Magnetic>
                 <PillLink href="/login">Get started</PillLink>
               </Magnetic>
+              {google && <GoogleSignIn />}
             </div>
           </div>
 
@@ -237,10 +241,11 @@ function Landing() {
               <p className="relative max-w-md text-muted">
                 Sign in, create a room, and send the link to your team.
               </p>
-              <div className="relative">
+              <div className="relative flex flex-col items-center gap-3 sm:flex-row">
                 <Magnetic>
                   <PillLink href="/login">Start a room</PillLink>
                 </Magnetic>
+                {google && <GoogleSignIn />}
               </div>
             </Bezel>
           </Reveal>
@@ -252,6 +257,18 @@ function Landing() {
         </footer>
       </main>
     </>
+  );
+}
+
+/** One-click Google sign-in; same server action as the login page. */
+function GoogleSignIn() {
+  return (
+    <form action={signInWithSso}>
+      <input type="hidden" name="provider" value="google" />
+      <SubmitButton variant="ghost" icon={<ProviderGlyph id="google" />} pendingLabel="Redirecting…">
+        Continue with Google
+      </SubmitButton>
+    </form>
   );
 }
 
