@@ -21,6 +21,7 @@ Each milestone ends with a demoable, deployed slice. Domain logic is written tes
 - Cron tick + lazy transitions (auto-lock at join deadline)
 - Email outbox + templates (locked, below minimum)
 - **Done when:** 5 people join from phones and the room auto-locks at the deadline.
+- **Status (2026-12-10):** done — lifecycle table, policy matrix, create/edit draft, publish, share (link, QR, code, share sheet, WhatsApp/email/SMS, poster), join by link/QR/code, display names, leave/remove, My rooms. Not yet — wishlist, lock/reopen, dashboard counts beyond joined, audit log view, cron tick/auto-lock, email outbox.
 
 ## M2 — Assignment (LOCKED → ASSIGNED)
 

@@ -402,3 +402,30 @@ body {
     display: none;
   }
 }
+
+/* ---------- Print (room poster) ---------- */
+
+@media print {
+  .aurora,
+  .vignette,
+  .grain,
+  .cursor-glow,
+  .cursor-ring,
+  .cursor-dot,
+  .tap-ripple,
+  canvas,
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #07080d !important;
+  }
+}
+
+/* Native date/time pickers on the dark theme. */
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.6;
+}

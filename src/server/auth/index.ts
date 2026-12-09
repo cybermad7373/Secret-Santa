@@ -50,6 +50,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
   secret: env().AUTH_SECRET,
   session: { strategy: "database", maxAge: SESSION_MAX_AGE_SECONDS, updateAge: SESSION_UPDATE_AGE_SECONDS },
   pages: { signIn: "/login", verifyRequest: "/login/check-email", error: "/login" },
+  callbacks: {
+    // The default callback drops the user id; services need it to look up rooms and seats.
+    session: ({ session, user }) => ({
+      expires: session.expires,
+      user: { id: user.id, name: user.name, email: user.email, image: user.image },
+    }),
+  },
   trustHost: true,
   // Explicit so password sign-in (./session.ts) sets the same cookie name.
   useSecureCookies: secureCookies(),

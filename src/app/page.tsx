@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { auth, signOut, ssoProviders } from "@/server/auth";
+import { signOut, ssoProviders } from "@/server/auth";
+import { currentUser } from "@/server/auth/current-user";
+import { listMyRooms } from "@/server/services/rooms";
+import { formatRoomCode } from "@/domain/room-code";
+import { formatInZone } from "@/lib/zoned-time";
+import { JoinCodeForm } from "@/components/room-actions";
+import { StatusBadge } from "@/components/room-ui";
 import { signInWithSso } from "@/app/login/actions";
 import { Magnetic } from "@/components/fx/magnetic";
 import { Reveal } from "@/components/fx/reveal";
@@ -43,8 +49,9 @@ const TICKER = [
 ];
 
 export default async function HomePage() {
-  const session = await auth();
-  if (!session?.user) return <Landing google={ssoProviders().some((p) => p.id === "google")} />;
+  const viewer = await currentUser();
+  if (!viewer) return <Landing google={ssoProviders().some((p) => p.id === "google")} />;
+  const rooms = await listMyRooms(viewer);
 
   return (
     <>
@@ -71,22 +78,72 @@ export default async function HomePage() {
             My <span className="font-display font-normal italic text-festive">rooms</span>
           </h1>
           <p className="rise truncate text-sm text-muted" style={{ ["--d" as string]: "200ms" }}>
-            {session.user.email}
+            {viewer.email}
           </p>
         </header>
 
-        <Reveal delay={250}>
-          <Bezel coreClassName="flex flex-col items-center gap-6 px-6 py-14 text-center sm:py-20">
-            <GiftStack className="w-56 sm:w-64" />
-            <div className="flex flex-col gap-2">
-              <h2 className="text-xl font-medium tracking-tight">No rooms yet</h2>
-              <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted">
-                You haven&apos;t joined any rooms yet. When someone invites you, open their link or scan their
-                QR code and the room shows up here.
-              </p>
+        <Reveal delay={150}>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Magnetic>
+              <PillLink href="/rooms/new">Create a room</PillLink>
+            </Magnetic>
+          </div>
+        </Reveal>
+
+        <Reveal delay={200}>
+          <Bezel coreClassName="flex flex-col gap-3 p-6 sm:p-8">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-lg font-medium tracking-tight">Got a room code?</h2>
+              <p className="text-sm text-muted">Type the code your organizer shared to join their room.</p>
             </div>
+            <JoinCodeForm compact />
           </Bezel>
         </Reveal>
+
+        {rooms.length === 0 ? (
+          <Reveal delay={250}>
+            <Bezel coreClassName="flex flex-col items-center gap-6 px-6 py-14 text-center sm:py-20">
+              <GiftStack className="w-56 sm:w-64" />
+              <div className="flex flex-col gap-2">
+                <h2 className="text-xl font-medium tracking-tight">No rooms yet</h2>
+                <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted">
+                  Host your own room, or open an invite link or QR code from someone else and the room shows
+                  up here.
+                </p>
+              </div>
+            </Bezel>
+          </Reveal>
+        ) : (
+          <ul className="flex flex-col gap-4">
+            {rooms.map((r, i) => (
+              <Reveal key={r.code} delay={Math.min(250 + i * 60, 600)}>
+                <li>
+                  <Link href={`/r/${r.code}`} className="group block">
+                    <Bezel coreClassName="flex flex-col gap-3 p-6 transition-colors group-hover:bg-white/[0.03] sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 flex-col gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusBadge status={r.status} />
+                          {r.isAdmin && (
+                            <span className="rounded-full bg-white/6 px-3 py-1 text-xs text-muted">Host</span>
+                          )}
+                        </div>
+                        <span className="truncate text-lg font-medium tracking-tight">{r.name}</span>
+                        <span className="text-sm text-muted">
+                          {r.joined}
+                          {r.isAdmin && r.expectedCount ? ` / ${r.expectedCount}` : ""} joined
+                          {r.revealAt ? ` · Reveal ${formatInZone(r.revealAt, r.timezone)}` : ""}
+                        </span>
+                      </div>
+                      <span className="font-mono text-xs tracking-[0.2em] text-muted">
+                        {formatRoomCode(r.code)}
+                      </span>
+                    </Bezel>
+                  </Link>
+                </li>
+              </Reveal>
+            ))}
+          </ul>
+        )}
       </main>
     </>
   );

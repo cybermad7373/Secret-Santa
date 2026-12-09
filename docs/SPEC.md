@@ -21,7 +21,7 @@ An admin who participates is treated exactly like any participant for secret dat
 
 - **Login:** SSO (Microsoft Entra ID, Google) preferred; email magic link as fallback. No anonymous joins.
 - **Magic links (R:A1):** single use, 10-minute expiry, bound to the requesting browser via a nonce cookie. A forwarded link does not work on another device.
-- **Domain restriction (R:D4):** a room may list allowed email domains; others cannot join.
+- **Domain restriction (R:D4):** a room may list allowed email domains; others cannot join. Matching is exact (`corp.com` does not admit `mail.corp.com`).
 - **One identity = one seat per room.** Re-scanning the QR reopens the same seat.
 - **Display names** are unique per room (case-insensitive). On clash the system suggests a suffix ("Priya S.") and the user can edit it.
 - **Sensitive views** (receiver, wishlist of receiver, private message) require an authenticated session. Emails only ever link to the app, never to a login token.
@@ -86,7 +86,9 @@ System generates the room code, join link and QR.
 
 Participant: open link/QR → log in → set display name → fill wishlist (likes, dislikes, sizes, allergies, please avoid, up to 5 links). The wishlist is visible later **only to their Santa**. Participants can leave freely.
 
-Admin sees joined vs expected and the list of display names, and can remove a wrong entry.
+Admin sees joined vs expected and the list of display names, and can remove a wrong entry. Someone who left can rejoin with the same link; someone the admin removed cannot rejoin on their own.
+
+Any signed-in user can host a room. Sharing options once the room is OPEN: invite link, QR code (rendered on our server, downloadable as PNG), room code typed at `/join`, the device share sheet, WhatsApp / email / SMS with a prepared message, and a printable poster. A room code only resolves once the room has been published.
 
 Joins close at `join_deadline` or lock, whichever is first. Max 200 participants (R:E7).
 

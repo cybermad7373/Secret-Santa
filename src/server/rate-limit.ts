@@ -22,6 +22,8 @@ export const LIMITS = {
   resetPerEmail: { scope: "reset:email", max: 5, windowSeconds: 15 * 60 },
   resetPerIp: { scope: "reset:ip", max: 10, windowSeconds: 60 * 60 },
   linkRedeemPerIp: { scope: "link-redeem:ip", max: 20, windowSeconds: 15 * 60 },
+  joinByCodePerUser: { scope: "join-code:user", max: 20, windowSeconds: 60 * 60 },
+  joinByCodePerIp: { scope: "join-code:ip", max: 60, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, Limit>;
 
 export function rateLimitKey(scope: string, subject: string): string {
