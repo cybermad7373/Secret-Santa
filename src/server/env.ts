@@ -27,6 +27,19 @@ const schema = z.object({
   GMAIL_REFRESH_TOKEN: z.string().optional(),
 
   CRON_SECRET: z.string().optional(),
+
+  // Wraps the per-room encryption keys (ARCHITECTURE §5): 32 random bytes, base64.
+  // Required in production; development falls back to a key derived from AUTH_SECRET.
+  MASTER_KEY_V1: z
+    .string()
+    .refine((v) => Buffer.from(v, "base64").length === 32, "must be 32 bytes, base64")
+    .optional(),
+
+  // Set by the Vercel platform (not by requests); used for email link origins
+  // when AUTH_URL is not set.
+  VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
+  VERCEL_URL: z.string().optional(),
+  VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

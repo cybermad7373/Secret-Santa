@@ -26,10 +26,10 @@ model User {
   accounts           Account[]
   sessions           Session[]
   passwordCredential PasswordCredential?
-  ownedRooms   Room[]        @relation("RoomOwner")
-  roomAdmins   RoomAdmin[]
-  participants Participant[]
-  auditEntries AuditLog[]
+  ownedRooms         Room[]              @relation("RoomOwner")
+  roomAdmins         RoomAdmin[]
+  participants       Participant[]
+  auditEntries       AuditLog[]
 
   @@map("users")
 }
@@ -142,66 +142,45 @@ enum RoomStatus {
   OPEN
   LOCKED
   ASSIGNED
-  GIFT_DROP
-  COLLECTION
-  GUESSING
   REVEALED
   ARCHIVED
   CANCELLED
 }
 
-enum AssignmentMode {
-  RANDOM
-  RING
-}
-
-enum ArchiveMode {
-  KEEP_PUBLIC
-  DELETE_ALL
-}
-
+// No deadlines: the host moves the room through its phases by hand (SPEC §3).
 model Room {
-  id                String         @id @default(uuid()) @db.Uuid
-  code              String         @unique @db.Char(8)
-  joinToken         String         @unique @map("join_token")
-  ownerId           String         @map("owner_id") @db.Uuid
-  name              String         @db.VarChar(80)
-  description       String?        @db.VarChar(500)
-  status            RoomStatus     @default(DRAFT)
-  version           Int            @default(0)
-  expectedCount     Int?           @map("expected_count")
-  budgetMin         Decimal?       @map("budget_min") @db.Decimal(10, 2)
-  budgetMax         Decimal?       @map("budget_max") @db.Decimal(10, 2)
-  currency          String         @default("USD") @db.Char(3)
-  timezone          String
-  joinDeadline      DateTime?      @map("join_deadline") @db.Timestamptz(3)
-  dropStart         DateTime?      @map("drop_start") @db.Timestamptz(3)
-  dropEnd           DateTime?      @map("drop_end") @db.Timestamptz(3)
-  collectionAt      DateTime?      @map("collection_at") @db.Timestamptz(3)
-  guessOpenAt       DateTime?      @map("guess_open_at") @db.Timestamptz(3)
-  revealAt          DateTime?      @map("reveal_at") @db.Timestamptz(3)
-  nextDeadlineAt    DateTime?      @map("next_deadline_at") @db.Timestamptz(3)
-  location          String?        @db.VarChar(200)
-  allowedDomains    String[]       @default([]) @map("allowed_domains")
-  adminParticipates Boolean        @default(true) @map("admin_participates")
-  assignmentMode    AssignmentMode @default(RANDOM) @map("assignment_mode")
-  scoringEnabled    Boolean        @default(true) @map("scoring_enabled")
-  guessingEnabled   Boolean?       @map("guessing_enabled")
-  archiveAfterDays  Int            @default(30) @map("archive_after_days")
-  archiveMode       ArchiveMode    @default(KEEP_PUBLIC) @map("archive_mode")
-  wrappedRoomKey    Bytes?         @map("wrapped_room_key")
-  keyVersion        Int?           @map("key_version")
-  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  publishedAt       DateTime?      @map("published_at") @db.Timestamptz(3)
-  revealedAt        DateTime?      @map("revealed_at") @db.Timestamptz(3)
-  archivedAt        DateTime?      @map("archived_at") @db.Timestamptz(3)
+  id                String     @id @default(uuid()) @db.Uuid
+  code              String     @unique @db.Char(8)
+  joinToken         String     @unique @map("join_token")
+  ownerId           String     @map("owner_id") @db.Uuid
+  name              String     @db.VarChar(80)
+  description       String?    @db.VarChar(500)
+  status            RoomStatus @default(DRAFT)
+  version           Int        @default(0)
+  budgetMin         Decimal?   @map("budget_min") @db.Decimal(10, 2)
+  budgetMax         Decimal?   @map("budget_max") @db.Decimal(10, 2)
+  currency          String     @default("USD") @db.Char(3)
+  location          String?    @db.VarChar(200)
+  adminParticipates Boolean    @default(true) @map("admin_participates")
+  // Per-room AES-256 key wrapped by the master key. Null until names are
+  // drawn, and set back to null on cancel (crypto-shredding).
+  wrappedRoomKey    Bytes?     @map("wrapped_room_key")
+  keyVersion        Int?       @map("key_version")
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  publishedAt       DateTime?  @map("published_at") @db.Timestamptz(3)
+  lockedAt          DateTime?  @map("locked_at") @db.Timestamptz(3)
+  drawnAt           DateTime?  @map("drawn_at") @db.Timestamptz(3)
+  revealedAt        DateTime?  @map("revealed_at") @db.Timestamptz(3)
+  archivedAt        DateTime?  @map("archived_at") @db.Timestamptz(3)
+  cancelledAt       DateTime?  @map("cancelled_at") @db.Timestamptz(3)
 
   owner        User          @relation("RoomOwner", fields: [ownerId], references: [id])
   admins       RoomAdmin[]
   participants Participant[]
   auditLog     AuditLog[]
+  assignments  Assignment[]
+  cards        Card[]
 
-  @@index([nextDeadlineAt])
   @@index([ownerId])
   @@map("rooms")
 }
@@ -231,12 +210,6 @@ enum ParticipantStatus {
   WITHDRAWN
 }
 
-enum SantaState {
-  HAS_SANTA
-  NO_SANTA
-  OFFLINE_HANDLING
-}
-
 model Participant {
   id             String            @id @default(uuid()) @db.Uuid
   roomId         String            @map("room_id") @db.Uuid
@@ -245,13 +218,15 @@ model Participant {
   // lower(trim(display_name)); enforces case-insensitive uniqueness per room.
   displayNameKey String            @map("display_name_key") @db.VarChar(40)
   status         ParticipantStatus @default(ACTIVE)
-  santaState     SantaState        @default(HAS_SANTA) @map("santa_state")
   acknowledgedAt DateTime?         @map("acknowledged_at") @db.Timestamptz(3)
+  giftPlacedAt   DateTime?         @map("gift_placed_at") @db.Timestamptz(3)
   joinedAt       DateTime          @default(now()) @map("joined_at") @db.Timestamptz(3)
   withdrawnAt    DateTime?         @map("withdrawn_at") @db.Timestamptz(3)
 
-  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id])
+  room       Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user       User        @relation(fields: [userId], references: [id])
+  assignment Assignment?
+  card       Card?
 
   @@unique([roomId, userId])
   @@unique([roomId, displayNameKey])
@@ -259,7 +234,45 @@ model Participant {
   @@map("participants")
 }
 
-// Append-only. meta must never contain secrets (receiver ids, wishlist, card text).
+// ---------- Secrets (encrypted under the room key) ----------
+// Read and written only by src/server/db/secrets.ts. The host never gets a
+// query that returns another person's row from these tables.
+
+// One row per giver. The receiver is encrypted; receiver_bidx is an HMAC of
+// the receiver id under the room key so "who is my Santa" can be found at
+// reveal time without decrypting every row.
+model Assignment {
+  giverId      String   @id @map("giver_id") @db.Uuid
+  roomId       String   @map("room_id") @db.Uuid
+  receiverEnc  Bytes    @map("receiver_enc")
+  receiverBidx Bytes    @map("receiver_bidx")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  room  Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  giver Participant @relation(fields: [giverId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, receiverBidx])
+  @@map("assignments")
+}
+
+// The two things a Santa writes about their receiver. Both unlock only after
+// the giver has marked the gift as placed. The description is public at the
+// reveal; the message is read only by the receiver.
+model Card {
+  giverId        String   @id @map("giver_id") @db.Uuid
+  roomId         String   @map("room_id") @db.Uuid
+  descriptionEnc Bytes?   @map("description_enc")
+  messageEnc     Bytes?   @map("message_enc")
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  room  Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  giver Participant @relation(fields: [giverId], references: [id], onDelete: Cascade)
+
+  @@index([roomId])
+  @@map("cards")
+}
+
+// Append-only. meta must never contain secrets (receiver ids, card text).
 model AuditLog {
   id         String      @id @default(uuid()) @db.Uuid
   roomId     String      @map("room_id") @db.Uuid

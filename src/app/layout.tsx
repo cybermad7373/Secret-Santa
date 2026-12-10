@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
-import { Backdrop } from "@/components/ui";
 import { PointerFx } from "@/components/fx/pointer-fx";
+import { ScrollReveal } from "@/components/fx/scroll-reveal";
 import { Snowfall } from "@/components/fx/snowfall";
 import "./globals.css";
 
@@ -19,7 +19,7 @@ const instrumentSerif = Instrument_Serif({
   variable: "--font-instrument-serif",
   subsets: ["latin"],
   weight: "400",
-  style: ["normal", "italic"],
+  style: ["italic"],
 });
 
 export const metadata: Metadata = {
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07080d",
+  themeColor: "#090b14",
   colorScheme: "dark",
 };
 
@@ -38,11 +38,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
-      <body className="relative flex min-h-full flex-col overflow-x-hidden">
-        <Backdrop />
+      <body className="relative flex min-h-full flex-col">
         <Snowfall />
-        <PointerFx />
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-foreground focus:px-4 focus:py-2 focus:text-sm focus:text-background"
+        >
+          Skip to content
+        </a>
         <div className="relative z-10 flex flex-1 flex-col">{children}</div>
+        <PointerFx />
+        <ScrollReveal />
       </body>
     </html>
   );

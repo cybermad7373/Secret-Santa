@@ -1,76 +1,67 @@
 import { describe, expect, it } from "vitest";
 import { parseRoomForm } from "./room-form";
 
-const now = new Date("2026-12-01T12:00:00Z");
-
 const valid: Record<string, string> = {
   name: "  Office party  ",
   description: "",
-  expectedCount: "12",
   budgetMin: "10",
   budgetMax: "25.50",
   currency: "usd",
-  timezone: "Asia/Kolkata",
-  joinDeadline: "2026-12-10T18:00",
-  dropStart: "2026-12-15T09:00",
-  dropEnd: "2026-12-17T18:00",
-  collectionAt: "2026-12-18T12:00",
-  guessOpenAt: "2026-12-18T12:00",
-  revealAt: "2026-12-19T17:00",
   location: "Reception desk",
-  allowedDomains: "@corp.com",
   adminParticipates: "on",
-  assignmentMode: "RANDOM",
-  scoringEnabled: "on",
-  archiveAfterDays: "30",
-  archiveMode: "KEEP_PUBLIC",
 };
 
 describe("parseRoomForm", () => {
   it("parses a valid form", () => {
-    const r = parseRoomForm(valid, now);
+    const r = parseRoomForm(valid);
     if (!r.ok) throw new Error(JSON.stringify(r.errors));
-    expect(r.data.name).toBe("Office party");
-    expect(r.data.description).toBeNull();
-    expect(r.data.currency).toBe("USD");
-    expect(r.data.budgetMax).toBe("25.50");
-    expect(r.data.dates.joinDeadline?.toISOString()).toBe("2026-12-10T12:30:00.000Z");
-    expect(r.data.allowedDomains).toEqual(["corp.com"]);
-    expect(r.data.adminParticipates).toBe(true);
-    expect(r.data.scoringEnabled).toBe(true);
+    expect(r.data).toEqual({
+      name: "Office party",
+      description: null,
+      budgetMin: "10",
+      budgetMax: "25.50",
+      currency: "USD",
+      location: "Reception desk",
+      adminParticipates: true,
+    });
   });
 
-  it("treats missing checkboxes as false", () => {
-    const rest = { ...valid };
-    delete rest.adminParticipates;
-    delete rest.scoringEnabled;
-    const r = parseRoomForm(rest, now);
-    expect(r.ok && r.data.adminParticipates).toBe(false);
-    expect(r.ok && r.data.scoringEnabled).toBe(false);
+  it("needs only a name and a currency", () => {
+    const r = parseRoomForm({ name: "Team", currency: "INR" });
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    expect(r.data.budgetMin).toBeNull();
+    expect(r.data.location).toBeNull();
+    expect(r.data.adminParticipates).toBe(false);
   });
 
-  it("reports field errors", () => {
-    const r = parseRoomForm({ ...valid, name: " ", budgetMin: "30", currency: "dollars" }, now);
+  it("ignores fields that no longer exist", () => {
+    const r = parseRoomForm({ ...valid, joinDeadline: "2020-01-01T00:00", allowedDomains: "x" });
+    expect(r.ok).toBe(true);
+  });
+
+  it("requires a name", () => {
+    const r = parseRoomForm({ ...valid, name: "   " });
     expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(Object.keys(r.errors).sort()).toEqual(["budgetMax", "currency", "name"]);
+    if (!r.ok) expect(r.errors.name).toBeDefined();
   });
 
-  it("reports date ordering and past dates", () => {
-    const r = parseRoomForm(
-      { ...valid, joinDeadline: "2026-11-01T10:00", revealAt: "2026-12-18T11:00" },
-      now,
-    );
+  it("rejects a bad currency and bad amounts", () => {
+    const r = parseRoomForm({ ...valid, currency: "dollars", budgetMin: "ten" });
     expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(r.errors.revealAt).toMatch(/after/);
+    if (!r.ok) {
+      expect(r.errors.currency).toBeDefined();
+      expect(r.errors.budgetMin).toBeDefined();
+    }
   });
 
-  it("rejects invalid domains and time zones", () => {
-    const r = parseRoomForm({ ...valid, allowedDomains: "corp", timezone: "Nowhere/City" }, now);
+  it("requires min ≤ max", () => {
+    const r = parseRoomForm({ ...valid, budgetMin: "50", budgetMax: "20" });
     expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(r.errors.allowedDomains).toBeDefined();
-    expect(r.errors.timezone).toBeDefined();
+    if (!r.ok) expect(r.errors.budgetMax).toMatch(/at least/);
+  });
+
+  it("enforces text limits", () => {
+    const r = parseRoomForm({ ...valid, location: "x".repeat(201) });
+    expect(r.ok).toBe(false);
   });
 });

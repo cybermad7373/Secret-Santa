@@ -4,17 +4,33 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/server/auth/current-user";
 import { appOrigin } from "@/server/auth/session";
 import { getRoomPage } from "@/server/services/rooms";
+import { getSecretView } from "@/server/services/room-flow";
 import { qrPngDataUrl } from "@/server/qr";
 import { can } from "@/domain/policy";
 import { formatRoomCode, normalizeRoomCode } from "@/domain/room-code";
-import { leaveRoomAction, removeParticipantAction } from "@/app/rooms/actions";
-import { PublishForm } from "@/components/room-actions";
+import {
+  acknowledgeMatchAction,
+  leaveRoomAction,
+  markGiftPlacedAction,
+  removeParticipantAction,
+} from "@/app/rooms/actions";
+import { CardForm } from "@/components/my-secrets";
 import { RoomDetails } from "@/components/room-details";
-import { Notice, StatusBadge } from "@/components/room-ui";
+import { ConfirmSubmit, HostSteps } from "@/components/room-steps";
+import { Notice, StatusBadge, StatusPill } from "@/components/room-ui";
 import { SharePanel } from "@/components/share-panel";
-import { Bezel, Eyebrow, IslandNav, PillLink } from "@/components/ui";
+import { SubmitButton } from "@/components/submit-button";
+import { ButtonLink, Card, Label, NavLink, SiteNav, linkClass, textAction } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Room · Secret Santa", referrer: "no-referrer" };
+
+const STEP_DONE: Record<string, string> = {
+  publish: "The room is open. Share the link, QR code or room code below.",
+  freeze: "The room is frozen. Nobody can join or leave now. Draw names when you're ready.",
+  draw: "Names are drawn. Everyone can now see who they give to — and only that.",
+  reveal: "The Santas are revealed. Everyone sees the pair list and their Santa's message.",
+  close: "The room is closed.",
+};
 
 export default async function RoomPage({ params, searchParams }: PageProps<"/r/[code]">) {
   const code = normalizeRoomCode((await params).code);
@@ -26,42 +42,44 @@ export default async function RoomPage({ params, searchParams }: PageProps<"/r/[
 
   const sp = await searchParams;
   const { room, actor, canManage, mySeat, activeCount, roster } = page;
-  const canShare = can(actor, "room.share", room).ok && room.joinToken;
-  const canLeave = can(actor, "room.leave", room).ok;
-  const canRemove = can(actor, "participant.remove", room).ok;
-  const canEdit = can(actor, "room.update", room).ok;
+  const secrets = await getSecretView(viewer, room, actor);
+  const allowed = (a: Parameters<typeof can>[1]) => can(actor, a, room).ok;
 
+  const canShare = allowed("room.share") && room.joinToken;
   const origin = await appOrigin();
   const joinUrl = room.joinToken ? `${origin}/join/${room.joinToken}` : null;
+  const hidden = (
+    <>
+      <input type="hidden" name="roomId" value={room.id} />
+      <input type="hidden" name="roomCode" value={code} />
+    </>
+  );
+  const stepDone = typeof sp.step === "string" ? STEP_DONE[sp.step] : undefined;
+  const showRosterStatuses =
+    room.status === "ASSIGNED" || room.status === "REVEALED" || room.status === "ARCHIVED";
 
   return (
     <>
-      <IslandNav>
-        <Link
-          href="/"
-          className="rounded-full px-4 py-2 text-sm text-muted transition-colors hover:bg-white/6 hover:text-foreground"
-        >
-          My rooms
-        </Link>
-      </IslandNav>
+      <SiteNav>
+        <NavLink href="/">My rooms</NavLink>
+      </SiteNav>
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 pb-24 pt-32 sm:px-6 sm:pt-40">
-        <header className="flex flex-col gap-4">
-          <div className="rise flex flex-wrap items-center gap-3">
-            <Eyebrow>{canManage ? "You're hosting" : "You're in"}</Eyebrow>
+      <main
+        id="main"
+        className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-5 pb-24 pt-12 sm:px-6 sm:pt-16"
+      >
+        <header className="rise flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm font-semibold text-accent">
+              {canManage ? "You're hosting" : "You're in"}
+            </span>
             <StatusBadge status={room.status} />
           </div>
-          <h1
-            className="rise break-words text-4xl font-semibold leading-[0.95] tracking-[-0.04em] sm:text-6xl"
-            style={{ ["--d" as string]: "100ms" }}
-          >
+          <h1 className="break-words text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">
             {room.name}
           </h1>
           {room.description && (
-            <p
-              className="rise max-w-xl whitespace-pre-line leading-relaxed text-muted"
-              style={{ ["--d" as string]: "200ms" }}
-            >
+            <p className="max-w-xl whitespace-pre-line text-[17px] leading-relaxed text-muted">
               {room.description}
             </p>
           )}
@@ -73,35 +91,136 @@ export default async function RoomPage({ params, searchParams }: PageProps<"/r/[
             you give a gift to — and only you.
           </Notice>
         )}
-        {sp.published && room.status === "OPEN" && (
-          <Notice tone="success">
-            The room is open. Share it below — people can join until the join deadline.
+        {stepDone && <Notice tone="success">{stepDone}</Notice>}
+        {room.status === "CANCELLED" && (
+          <Notice tone="error">This room was cancelled. Its draw and cards were deleted.</Notice>
+        )}
+
+        {/* ---------- Reveal: who was my Santa ---------- */}
+        {secrets.reveal?.mySanta && (
+          <Card className="rise flex flex-col gap-4 p-6 sm:p-8">
+            <Label>Your Secret Santa was</Label>
+            <p className="text-3xl font-semibold tracking-[-0.02em] text-gold">
+              {secrets.reveal.mySanta.name}
+            </p>
+            {secrets.reveal.mySanta.message ? (
+              <blockquote className="whitespace-pre-line rounded-2xl bg-white/[0.04] p-5 text-[15px] leading-relaxed">
+                {secrets.reveal.mySanta.message}
+              </blockquote>
+            ) : (
+              <p className="text-sm text-muted">They didn&apos;t leave a message this time.</p>
+            )}
+          </Card>
+        )}
+
+        {/* ---------- My match ---------- */}
+        {secrets.match && (
+          <Card className="flex flex-col gap-5 p-6 sm:p-8">
+            <div className="flex flex-col gap-1">
+              <Label>You&apos;re the Secret Santa for</Label>
+              <p className="text-3xl font-semibold tracking-[-0.02em]">{secrets.match.receiverName}</p>
+              {room.status === "ASSIGNED" && (
+                <p className="text-sm text-muted">Keep it to yourself until the reveal.</p>
+              )}
+            </div>
+
+            {room.status === "ASSIGNED" && (
+              <div className="flex flex-col gap-4 border-t border-line pt-5">
+                {!secrets.match.giftPlaced && (
+                  <p className="text-[15px] leading-relaxed text-muted">
+                    Place your gift, then mark it here. The card unlocks after that: a few lines
+                    describing {secrets.match.receiverName} and a private message for them.
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center gap-3">
+                  {allowed("match.acknowledge") && !secrets.match.acknowledged && (
+                    <form action={acknowledgeMatchAction}>
+                      {hidden}
+                      <SubmitButton variant="ghost" pendingLabel="Saving…">
+                        I&apos;ve seen my match
+                      </SubmitButton>
+                    </form>
+                  )}
+                  {allowed("gift.place") && !secrets.match.giftPlaced && (
+                    <form action={markGiftPlacedAction}>
+                      {hidden}
+                      <SubmitButton pendingLabel="Saving…">I&apos;ve placed the gift</SubmitButton>
+                    </form>
+                  )}
+                  {secrets.match.giftPlaced && <Notice tone="success">Gift marked as placed.</Notice>}
+                </div>
+              </div>
+            )}
+
+            {secrets.match.giftPlaced &&
+              (allowed("card.write") ? (
+                <div className="border-t border-line pt-5">
+                  <CardForm
+                    roomId={room.id}
+                    roomCode={code}
+                    receiverName={secrets.match.receiverName}
+                    initialDescription={secrets.match.myCard?.description ?? ""}
+                    initialMessage={secrets.match.myCard?.message ?? ""}
+                  />
+                </div>
+              ) : (
+                (secrets.match.myCard?.description || secrets.match.myCard?.message) && (
+                  <div className="flex flex-col gap-3 border-t border-line pt-5">
+                    <span className="text-sm font-medium">The card you wrote</span>
+                    {secrets.match.myCard?.description && (
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[13px] text-muted">Description</span>
+                        <p className="whitespace-pre-line text-[15px] leading-relaxed">
+                          {secrets.match.myCard.description}
+                        </p>
+                      </div>
+                    )}
+                    {secrets.match.myCard?.message && (
+                      <div className="flex flex-col gap-1">
+                        <span className="text-[13px] text-muted">Private message</span>
+                        <p className="whitespace-pre-line text-[15px] leading-relaxed text-muted">
+                          {secrets.match.myCard.message}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )
+              ))}
+          </Card>
+        )}
+
+        {/* ---------- Waiting for the draw ---------- */}
+        {mySeat && (room.status === "OPEN" || room.status === "LOCKED") && (
+          <Notice>
+            {room.status === "OPEN"
+              ? "Names haven't been drawn yet. The host will freeze the room, then draw names."
+              : "The room is frozen. Names will be drawn soon — you'll see your person here."}
           </Notice>
         )}
 
-        {canManage && room.status === "DRAFT" && (
-          <Bezel coreClassName="flex flex-col gap-5 p-6 sm:p-8">
-            <div className="flex flex-col gap-2">
-              <h2 className="text-xl font-medium tracking-tight">Ready to invite people?</h2>
-              <p className="text-sm leading-relaxed text-muted">
-                This room is a draft. Check the details below, then open it to get the invite link, QR code
-                and room code. After opening, the settings are fixed.
-              </p>
-            </div>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-              <PublishForm roomId={room.id} roomCode={code} />
-              {canEdit && (
-                <PillLink href={`/r/${code}/edit`} variant="ghost">
-                  Edit details
-                </PillLink>
-              )}
-            </div>
-          </Bezel>
+        {/* ---------- Host controls ---------- */}
+        {canManage && (
+          <HostSteps
+            roomId={room.id}
+            roomCode={code}
+            roomName={room.name}
+            status={room.status}
+            activeCount={activeCount}
+            progress={secrets.progress}
+            canCancel={allowed("room.cancel")}
+          />
+        )}
+        {allowed("room.update") && (
+          <div className="-mt-4 flex">
+            <ButtonLink href={`/r/${code}/edit`} variant="secondary">
+              Edit details
+            </ButtonLink>
+          </div>
         )}
 
         {canShare && joinUrl && (
           <section className="flex flex-col gap-4">
-            <h2 className="text-xl font-medium tracking-tight">Invite people</h2>
+            <h2 className="text-xl font-semibold tracking-[-0.015em]">Invite people</h2>
             <SharePanel
               roomName={room.name}
               joinUrl={joinUrl}
@@ -113,14 +232,41 @@ export default async function RoomPage({ params, searchParams }: PageProps<"/r/[
           </section>
         )}
 
-        {canManage && roster && room.status !== "DRAFT" && (
-          <Bezel coreClassName="flex flex-col gap-5 p-6 sm:p-8">
+        {/* ---------- The full reveal ---------- */}
+        {secrets.reveal && secrets.reveal.pairs.length > 0 && (
+          <Card className="flex flex-col gap-4 p-6 sm:p-8">
+            <h2 className="text-xl font-semibold tracking-[-0.015em]">Who was whose Santa</h2>
+            <ul className="flex flex-col">
+              {secrets.reveal.pairs.map((p) => (
+                <li
+                  key={`${p.giverName}>${p.receiverName}`}
+                  className="flex flex-col gap-2 border-b border-line py-3 last:border-0"
+                >
+                  <div className="flex items-center justify-between gap-4 text-[15px]">
+                    <span className="min-w-0 truncate font-medium">{p.giverName}</span>
+                    <span aria-hidden className="text-subtle">
+                      →
+                    </span>
+                    <span className="sr-only">gave to</span>
+                    <span className="min-w-0 truncate text-right">{p.receiverName}</span>
+                  </div>
+                  {p.description && (
+                    <p className="whitespace-pre-line rounded-xl bg-white/[0.04] px-3 py-2 text-[13px] leading-relaxed text-muted">
+                      {p.description}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+
+        {/* ---------- Roster (names and statuses) ---------- */}
+        {canManage && roster && room.status !== "DRAFT" && room.status !== "CANCELLED" && (
+          <Card className="flex flex-col gap-4 p-6 sm:p-8">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-xl font-medium tracking-tight">Who&apos;s in</h2>
-              <span className="font-mono text-sm text-muted">
-                {activeCount}
-                {room.expectedCount ? ` / ${room.expectedCount}` : ""} joined
-              </span>
+              <h2 className="text-xl font-semibold tracking-[-0.015em]">Who&apos;s in</h2>
+              <span className="text-sm tabular-nums text-muted">{activeCount} joined</span>
             </div>
             {roster.length === 0 ? (
               <p className="text-sm text-muted">Nobody yet. Share the link or QR code to get people in.</p>
@@ -129,66 +275,69 @@ export default async function RoomPage({ params, searchParams }: PageProps<"/r/[
                 {roster.map((p) => (
                   <li
                     key={p.id}
-                    className="flex items-center justify-between gap-4 border-b border-white/6 py-3 last:border-0"
+                    className="flex flex-col gap-2 border-b border-line py-3 last:border-0"
                   >
-                    <span className="min-w-0 truncate text-sm">
-                      {p.displayName}
-                      {p.isMe && <span className="ml-2 text-xs text-muted">(you)</span>}
-                    </span>
-                    {canRemove && !p.isMe && (
-                      <form action={removeParticipantAction}>
-                        <input type="hidden" name="roomId" value={room.id} />
-                        <input type="hidden" name="roomCode" value={code} />
-                        <input type="hidden" name="participantId" value={p.id} />
-                        <button
-                          type="submit"
-                          aria-label={`Remove ${p.displayName}`}
-                          className="rounded-full px-3 py-1.5 text-xs text-muted transition-colors hover:bg-crimson/15 hover:text-[#ff8a9e]"
-                        >
-                          Remove
-                        </button>
-                      </form>
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="min-w-0 truncate text-[15px]">
+                        {p.displayName}
+                        {p.isMe && <span className="ml-2 text-[13px] text-subtle">You</span>}
+                      </span>
+                      {allowed("participant.remove") && !p.isMe && (
+                        <form action={removeParticipantAction}>
+                          {hidden}
+                          <input type="hidden" name="participantId" value={p.id} />
+                          <ConfirmSubmit
+                            question={`Remove ${p.displayName}? They won't be able to rejoin on their own.`}
+                            aria-label={`Remove ${p.displayName}`}
+                            className="rounded-full px-3 py-1.5 text-[13px] text-muted transition-colors hover:bg-accent-soft hover:text-accent"
+                          >
+                            Remove
+                          </ConfirmSubmit>
+                        </form>
+                      )}
+                    </div>
+                    {showRosterStatuses && (
+                      <div className="flex flex-wrap gap-2">
+                        <StatusPill done={p.seenMatch}>Seen match</StatusPill>
+                        <StatusPill done={p.giftPlaced}>Gift placed</StatusPill>
+                      </div>
                     )}
                   </li>
                 ))}
               </ul>
             )}
-            <p className="text-xs leading-relaxed text-muted">
-              You only ever see names here. Who draws whom stays hidden from you, even as host.
+            <p className="text-[13px] leading-relaxed text-muted">
+              You see names, each person&apos;s seen-match and gift-placed status, and counts. Who drew
+              whom stays encrypted until the reveal — even from you — and card text is never shown to
+              the host.
             </p>
-          </Bezel>
+          </Card>
         )}
 
+        {/* ---------- My seat ---------- */}
         {mySeat ? (
-          <Bezel coreClassName="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+          <Card className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
             <div className="flex flex-col gap-1">
-              <span className="text-[10px] uppercase tracking-[0.22em] text-muted">
-                Your name in this room
-              </span>
-              <span className="text-lg font-medium">{mySeat.displayName}</span>
-              {!canManage && (
-                <span className="text-sm text-muted">{activeCount} people have joined so far.</span>
-              )}
+              <Label>Your name in this room</Label>
+              <span className="text-lg font-semibold tracking-[-0.01em]">{mySeat.displayName}</span>
+              {!canManage && <span className="text-sm text-muted">{activeCount} people in this room.</span>}
             </div>
-            {canLeave && (
+            {allowed("room.leave") && (
               <form action={leaveRoomAction}>
                 <input type="hidden" name="roomId" value={room.id} />
-                <button
-                  type="submit"
-                  className="rounded-full px-4 py-2 text-sm text-muted transition-colors hover:bg-white/6 hover:text-foreground"
-                >
+                <ConfirmSubmit question="Leave this room?" className={textAction}>
                   Leave room
-                </button>
+                </ConfirmSubmit>
               </form>
             )}
-          </Bezel>
+          </Card>
         ) : (
           canManage &&
           room.status === "OPEN" &&
           joinUrl && (
             <Notice>
               You&apos;re hosting without taking part. Want to draw a name too?{" "}
-              <Link href={`/join/${room.joinToken}`} className="text-foreground underline underline-offset-4">
+              <Link href={`/join/${room.joinToken}`} className={linkClass}>
                 Join your own room
               </Link>
               .

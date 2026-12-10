@@ -89,35 +89,18 @@ Rules:
 
 ## 4. Scheduling design
 
-No in-memory queue. Everything is derived from rows.
-
-```
-Vercel Cron (every 1 min) ──► POST /api/cron/tick  (Authorization: Bearer CRON_SECRET)
-                                 │
-                                 ├─ rooms WHERE next_deadline_at <= now AND status not terminal
-                                 │     for each: BEGIN; SELECT … FOR UPDATE;
-                                 │               t = dueTransition(room, now); apply t; audit; enqueue notifications;
-                                 │               COMMIT
-                                 ├─ scheduled_reminder WHERE fire_at <= now AND sent_at IS NULL
-                                 │     → insert outbox rows, mark sent (same tx)
-                                 └─ drain email_outbox (batch, retries, backoff)
-
-Every room request ──► applyDueTransitions(room) before reading (same code path)
-```
-
-`room.next_deadline_at` is recomputed on every transition and date edit so the tick query hits an index.
-
-Idempotency comes from the row lock plus status guard: a second worker that sees the room already moved does nothing.
+There is no scheduler. Every phase change is a host action (SPEC §3): the service locks the room row (`SELECT … FOR UPDATE`), checks `policy.can`, and moves the status with a `status + version` guard in `applyTransition`, writing the audit entry in the same transaction. A double click or two hosts pressing at once applies the step once; the second gets `NOT_ALLOWED_IN_PHASE` or `CONFLICT`.
 
 ## 5. Encryption design
 
 ```
-MASTER_KEY (env, 32 bytes, base64)  ──wraps──►  room.wrapped_room_key (AES-256-GCM key per room)
-room key ──encrypts──► assignment.receiver_enc, reveal_card.private_enc, wishlist.*_enc
+MASTER_KEY_V1 (env, 32 bytes, base64)  ──wraps──►  room.wrapped_room_key (AES-256-GCM key per room)
+room key ──encrypts──► assignments.receiver_enc, cards.description_enc, cards.message_enc
 room key ──HMAC──────► assignment.receiver_bidx   (lookup "who gives to me" without decrypting all)
 ```
 
-- Ciphertext format: `v1:base64(iv):base64(ciphertext+tag)`; associated data = `room_id|table|column|row_id` so ciphertext cannot be moved between rows.
+- Ciphertext format (bytea): `[version=1][iv 12 bytes][tag 16 bytes][ciphertext]`; associated data = `room_id|table|column|row_id` so ciphertext cannot be moved between rows. Room keys are wrapped the same way with associated data `room-key|room_id`.
+- Code: `src/server/crypto/room-crypto.ts` (primitives), `src/server/crypto/master-key.ts` (development without `MASTER_KEY_V1` derives a key from `AUTH_SECRET`; production refuses), `src/server/db/secrets.ts` (the only module that decrypts).
 - Key rotation: master key versioned (`MASTER_KEY_V2`); room keys re-wrapped lazily.
 - Shredding: set `wrapped_room_key = NULL` and delete ciphertext rows.
 - Later: swap env master key for a cloud KMS without changing room-key code.
@@ -126,6 +109,8 @@ room key ──HMAC──────► assignment.receiver_bidx   (lookup "who
 
 - Auth.js with Prisma adapter, database sessions (revocable), 30-day rolling session, `SameSite=Lax`, `Secure`, `HttpOnly`.
 - **Magic-link browser binding:** on "send link", set cookie `ml_nonce`; store hash with the verification token; on redemption, reject if the cookie is missing or different. Token TTL 10 min, single use (Auth.js default deletes on use).
+- **Password accounts:** scrypt (N=2^15, r=8, p=3) hashes in `password_credentials`. Sign-up confirmation and reset links use `auth_tokens` (hashed token + hashed nonce cookie `su_nonce` / `pr_nonce`, path `/login`). Auth.js's Credentials provider requires JWT sessions, so password sign-in creates the `sessions` row and Auth.js cookie itself (`src/server/auth/session.ts`); `useSecureCookies` is set explicitly so both agree on the cookie name.
+- **Rate limits:** fixed windows in the `rate_limits` table (`src/server/rate-limit.ts`), keyed by scope + SHA-256 of the email or IP.
 - Microsoft: multi-tenant or single tenant per deployment **(open: multi-tenant question)**.
 - Display name lives on Participant (per room), not User.
 
@@ -135,17 +120,17 @@ room key ──HMAC──────► assignment.receiver_bidx   (lookup "who
 
 ```
 action               roles allowed          phases allowed
-viewMyReceiver       participant            ASSIGNED..ARCHIVED (active only)
-editWishlist         participant            OPEN, LOCKED, ASSIGNED
-placeGift            participant            GIFT_DROP
-editRevealCard       participant (placed)   GIFT_DROP
-markCollected        participant            COLLECTION, GUESSING
-submitGuess          participant (has Santa) GUESSING
-viewReveal           participant, admin     REVEALED, ARCHIVED
-runAssignment        admin                  LOCKED
-withdraw             admin                  ASSIGNED, GIFT_DROP, COLLECTION
-hidePublicLine       admin                  REVEALED, ARCHIVED; GUESSING if admin not participating
-…
+room.update          admin                  DRAFT..ASSIGNED
+room.lock (freeze)   admin                  OPEN
+room.assign (draw)   admin                  LOCKED
+room.reveal          admin                  ASSIGNED
+room.archive (close) admin                  REVEALED
+room.cancel          admin                  DRAFT..ASSIGNED
+match.view           participant            ASSIGNED..ARCHIVED (active only)
+match.acknowledge    participant            ASSIGNED
+card.write           participant            ASSIGNED
+reveal.view          participant, admin     REVEALED, ARCHIVED
+…  (full table: src/domain/policy.ts, matrix test: policy.test.ts)
 ```
 
 A generated test iterates every API route × {anonymous, outsider, participant, withdrawn, admin, admin+participant} × every status and asserts the expected allow/deny.

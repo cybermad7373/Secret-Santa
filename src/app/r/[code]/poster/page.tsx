@@ -7,7 +7,6 @@ import { getRoomPage } from "@/server/services/rooms";
 import { qrPngDataUrl } from "@/server/qr";
 import { can } from "@/domain/policy";
 import { formatRoomCode, normalizeRoomCode } from "@/domain/room-code";
-import { formatInZone } from "@/lib/zoned-time";
 import { formatBudget } from "@/components/room-details";
 import { PrintButton } from "@/components/print-button";
 
@@ -29,7 +28,7 @@ export default async function PosterPage({ params }: PageProps<"/r/[code]/poster
   const budget = formatBudget(room.budgetMin, room.budgetMax, room.currency);
 
   return (
-    <div className="fixed inset-0 z-[70] overflow-auto bg-white text-[#07080d] print:static">
+    <div className="fixed inset-0 z-40 overflow-auto bg-white text-[#1d1d1f] print:static">
       <div className="no-print sticky top-0 flex items-center justify-between gap-4 border-b border-black/10 bg-white/90 px-4 py-3 backdrop-blur">
         <Link href={`/r/${code}`} className="text-sm text-black/60 hover:text-black">
           ← Back to room
@@ -38,9 +37,9 @@ export default async function PosterPage({ params }: PageProps<"/r/[code]/poster
       </div>
 
       <article className="mx-auto flex min-h-[calc(100dvh-60px)] max-w-[720px] flex-col items-center justify-center gap-8 px-8 py-12 text-center print:min-h-0 print:py-0">
-        <p className="text-sm font-medium uppercase tracking-[0.3em] text-[#c8102e]">You&apos;re invited</p>
-        <h1 className="font-display text-6xl italic leading-none sm:text-7xl">Secret Santa</h1>
-        <p className="break-words text-3xl font-semibold tracking-tight">{room.name}</p>
+        <p className="text-base font-semibold text-[#b4233c]">You&apos;re invited</p>
+        <h1 className="text-6xl font-semibold leading-none tracking-[-0.04em] sm:text-7xl">Secret Santa</h1>
+        <p className="break-words text-3xl font-medium tracking-[-0.02em] text-black/70">{room.name}</p>
 
         {/* eslint-disable-next-line @next/next/no-img-element -- data URL, nothing to optimize */}
         <img src={qr} alt="QR code to join" width={320} height={320} className="h-80 w-80" />
@@ -49,31 +48,19 @@ export default async function PosterPage({ params }: PageProps<"/r/[code]/poster
           <p className="text-lg">Scan to join, or go to</p>
           <p className="font-mono text-lg">{origin.replace(/^https?:\/\//, "")}/join</p>
           <p className="text-lg">and enter the code</p>
-          <p className="font-mono text-5xl font-semibold tracking-[0.2em]">{formatRoomCode(code)}</p>
+          <p className="font-mono text-5xl font-semibold tracking-[0.14em]">{formatRoomCode(code)}</p>
         </div>
 
         <dl className="grid w-full grid-cols-1 gap-3 border-t border-black/10 pt-6 text-left sm:grid-cols-2">
-          {room.joinDeadline && (
-            <div>
-              <dt className="text-xs uppercase tracking-[0.2em] text-black/50">Join by</dt>
-              <dd>{formatInZone(room.joinDeadline, room.timezone, true)}</dd>
-            </div>
-          )}
-          {room.revealAt && (
-            <div>
-              <dt className="text-xs uppercase tracking-[0.2em] text-black/50">Reveal</dt>
-              <dd>{formatInZone(room.revealAt, room.timezone, true)}</dd>
-            </div>
-          )}
           {budget && (
             <div>
-              <dt className="text-xs uppercase tracking-[0.2em] text-black/50">Budget</dt>
+              <dt className="text-sm text-black/50">Budget</dt>
               <dd>{budget}</dd>
             </div>
           )}
           {room.location && (
             <div>
-              <dt className="text-xs uppercase tracking-[0.2em] text-black/50">Gift drop</dt>
+              <dt className="text-sm text-black/50">Gift drop</dt>
               <dd>{room.location}</dd>
             </div>
           )}

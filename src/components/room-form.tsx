@@ -1,22 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState } from "react";
 import type { FormState } from "@/app/rooms/actions";
-import { DATE_FIELDS, DATE_LABELS } from "@/domain/room-rules";
+import { ROOM_LIMITS } from "@/domain/room-rules";
 import { SubmitButton } from "./submit-button";
-import { Bezel } from "./ui";
+import { Card } from "./ui";
 import { Field, Notice, inputClass, textareaClass } from "./room-ui";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
-
-const DATE_HINTS: Record<(typeof DATE_FIELDS)[number], string> = {
-  joinDeadline: "Joining closes and the roster locks.",
-  dropStart: "Names are drawn by now; people can start leaving gifts.",
-  dropEnd: "Last moment to leave a gift.",
-  collectionAt: "Everyone picks up their gift.",
-  guessOpenAt: "Guessing starts (needs 6+ people; otherwise straight to reveal).",
-  revealAt: "Everyone sees who was whose Santa.",
-};
 
 const CURRENCIES = [
   "USD",
@@ -34,34 +25,28 @@ const CURRENCIES = [
   "ZAR",
 ];
 
-/** Create / edit room form (SPEC §3.2). */
+/**
+ * Create / edit room form (SPEC §3.2). No dates: the host moves the room
+ * along with one button per step, whenever the group is ready.
+ */
 export function RoomForm({
   action,
   initial,
-  timezones,
   hidden = {},
-  detectTimezone = false,
+  showParticipates = true,
   submitLabel,
 }: {
   action: Action;
   initial: Record<string, string>;
-  timezones: string[];
   hidden?: Record<string, string>;
-  detectTimezone?: boolean;
+  /** Taking part is only chosen while the room is a draft. */
+  showParticipates?: boolean;
   submitLabel: string;
 }) {
   const [state, formAction] = useActionState(action, {});
   // After a failed submit, show exactly what was sent (an unticked checkbox is simply absent).
   const v = state.values ?? initial;
   const e = state.errors ?? {};
-  const tzRef = useRef<HTMLSelectElement>(null);
-
-  // New rooms default to the creator's own time zone (SPEC §3.2, R:C3).
-  useEffect(() => {
-    if (!detectTimezone || !tzRef.current) return;
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (tz && timezones.includes(tz)) tzRef.current.value = tz;
-  }, [detectTimezone, timezones]);
 
   const aria = (name: string) => ({
     id: name,
@@ -80,59 +65,47 @@ export function RoomForm({
         <Notice tone="error">{state.message ?? "Some fields need a look — see below."}</Notice>
       )}
 
-      <Section title="Basics" step="01">
+      <Section title="The room" step="1">
         <Field id="name" label="Room name" error={e.name}>
           <input
             {...aria("name")}
             defaultValue={v.name}
-            maxLength={80}
+            maxLength={ROOM_LIMITS.name}
             required
             className={inputClass}
             placeholder="Design team Secret Santa"
           />
         </Field>
-        <Field id="description" label="Description (optional)" error={e.description}>
+        <Field id="description" label="Note for everyone (optional)" error={e.description}>
           <textarea
             {...aria("description")}
             defaultValue={v.description}
-            maxLength={500}
+            maxLength={ROOM_LIMITS.description}
             className={textareaClass}
-            placeholder="Anything people should know: theme, dress code, party plans…"
+            placeholder="Theme, party day, anything people should know…"
           />
         </Field>
-        <Field
-          id="expectedCount"
-          label="How many people do you expect? (optional)"
-          hint="Only used to show 'joined 9 / 12'."
-          error={e.expectedCount}
-        >
-          <input
-            {...aria("expectedCount")}
-            defaultValue={v.expectedCount}
-            inputMode="numeric"
-            className={inputClass}
-            placeholder="12"
-          />
-        </Field>
-        <label className="flex items-start gap-3 rounded-2xl bg-white/4 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
-          <input
-            type="checkbox"
-            name="adminParticipates"
-            defaultChecked={v.adminParticipates === "on"}
-            className="mt-1 h-4 w-4 accent-[#ff3b5c]"
-          />
-          <span className="flex flex-col gap-1">
-            <span className="text-sm font-medium">I&apos;m taking part too</span>
-            <span className="text-xs leading-relaxed text-muted">
-              You&apos;ll draw a name like everyone else. Hosting never lets you see who drew whom.
+        {showParticipates && (
+          <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-white/[0.04] p-4">
+            <input
+              type="checkbox"
+              name="adminParticipates"
+              defaultChecked={v.adminParticipates === "on"}
+              className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+            />
+            <span className="flex flex-col gap-1">
+              <span className="text-sm font-medium">I&apos;m taking part too</span>
+              <span className="text-xs leading-relaxed text-muted">
+                You&apos;ll draw a name like everyone else. Hosting never lets you see who drew whom.
+              </span>
             </span>
-          </span>
-        </label>
+          </label>
+        )}
       </Section>
 
-      <Section title="Budget" step="02">
+      <Section title="Budget and place" step="2">
         <div className="grid grid-cols-2 gap-4">
-          <Field id="budgetMin" label="Minimum" error={e.budgetMin}>
+          <Field id="budgetMin" label="Minimum (optional)" error={e.budgetMin}>
             <input
               {...aria("budgetMin")}
               defaultValue={v.budgetMin}
@@ -141,7 +114,7 @@ export function RoomForm({
               placeholder="10"
             />
           </Field>
-          <Field id="budgetMax" label="Maximum" error={e.budgetMax}>
+          <Field id="budgetMax" label="Maximum (optional)" error={e.budgetMax}>
             <input
               {...aria("budgetMax")}
               defaultValue={v.budgetMax}
@@ -165,101 +138,15 @@ export function RoomForm({
             ))}
           </datalist>
         </Field>
-      </Section>
-
-      <Section title="Dates" step="03">
-        <Field
-          id="timezone"
-          label="Time zone"
-          hint="All dates below are in this time zone."
-          error={e.timezone}
-        >
-          <select {...aria("timezone")} ref={tzRef} defaultValue={v.timezone} className={inputClass}>
-            {timezones.map((tz) => (
-              <option key={tz} value={tz} className="bg-[#0c0d14]">
-                {tz.replaceAll("_", " ")}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {DATE_FIELDS.map((f) => (
-            <Field key={f} id={f} label={DATE_LABELS[f]} hint={DATE_HINTS[f]} error={e[f]}>
-              <input {...aria(f)} type="datetime-local" defaultValue={v[f]} required className={inputClass} />
-            </Field>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Rules" step="04">
-        <Field id="location" label="Gift drop spot (optional)" error={e.location}>
+        <Field id="location" label="Where gifts are exchanged (optional)" error={e.location}>
           <input
             {...aria("location")}
             defaultValue={v.location}
-            maxLength={200}
+            maxLength={ROOM_LIMITS.location}
             className={inputClass}
-            placeholder="Shelf by the 3rd floor kitchen"
+            placeholder="Office party, 3rd floor"
           />
         </Field>
-        <Field
-          id="allowedDomains"
-          label="Only allow these email domains (optional)"
-          hint="For office-only rooms, e.g. company.com. Leave empty to let anyone with the link join."
-          error={e.allowedDomains}
-        >
-          <input
-            {...aria("allowedDomains")}
-            defaultValue={v.allowedDomains}
-            className={inputClass}
-            placeholder="company.com"
-          />
-        </Field>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium">How names are drawn</legend>
-          <Radio
-            name="assignmentMode"
-            value="RANDOM"
-            checked={v.assignmentMode !== "RING"}
-            title="Random"
-            body="Anyone can draw anyone (except exclusions). Best for most groups."
-          />
-          <Radio
-            name="assignmentMode"
-            value="RING"
-            checked={v.assignmentMode === "RING"}
-            title="Ring"
-            body="One big circle: A gives to B, B to C … back to A. No small loops."
-          />
-        </fieldset>
-        <label className="flex items-center gap-3 text-sm">
-          <input
-            type="checkbox"
-            name="scoringEnabled"
-            defaultChecked={v.scoringEnabled === "on"}
-            className="h-4 w-4 accent-[#ff3b5c]"
-          />
-          Keep score of who guesses their Santa (leaderboard)
-        </label>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field id="archiveAfterDays" label="Archive after reveal (days)" error={e.archiveAfterDays}>
-            <input
-              {...aria("archiveAfterDays")}
-              defaultValue={v.archiveAfterDays}
-              inputMode="numeric"
-              className={inputClass}
-            />
-          </Field>
-          <Field id="archiveMode" label="When archiving" error={e.archiveMode}>
-            <select {...aria("archiveMode")} defaultValue={v.archiveMode} className={inputClass}>
-              <option value="KEEP_PUBLIC" className="bg-[#0c0d14]">
-                Keep the public summary
-              </option>
-              <option value="DELETE_ALL" className="bg-[#0c0d14]">
-                Delete everything
-              </option>
-            </select>
-          </Field>
-        </div>
       </Section>
 
       <div className="flex justify-end">
@@ -271,42 +158,12 @@ export function RoomForm({
 
 function Section({ title, step, children }: { title: string; step: string; children: React.ReactNode }) {
   return (
-    <Bezel coreClassName="flex flex-col gap-5 p-6 sm:p-8">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-medium tracking-tight">{title}</h2>
-        <span className="font-mono text-xs text-muted">{step}</span>
+    <Card className="flex flex-col gap-5 p-6 sm:p-8">
+      <div className="flex items-baseline gap-3">
+        <span className="text-sm font-medium tabular-nums text-subtle">{step}</span>
+        <h2 className="text-lg font-semibold tracking-[-0.01em]">{title}</h2>
       </div>
       {children}
-    </Bezel>
-  );
-}
-
-function Radio({
-  name,
-  value,
-  checked,
-  title,
-  body,
-}: {
-  name: string;
-  value: string;
-  checked: boolean;
-  title: string;
-  body: string;
-}) {
-  return (
-    <label className="flex items-start gap-3 rounded-2xl bg-white/4 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] has-[:checked]:shadow-[inset_0_0_0_1px_rgba(255,59,92,0.6)]">
-      <input
-        type="radio"
-        name={name}
-        value={value}
-        defaultChecked={checked}
-        className="mt-1 h-4 w-4 accent-[#ff3b5c]"
-      />
-      <span className="flex flex-col gap-1">
-        <span className="text-sm font-medium">{title}</span>
-        <span className="text-xs leading-relaxed text-muted">{body}</span>
-      </span>
-    </label>
+    </Card>
   );
 }

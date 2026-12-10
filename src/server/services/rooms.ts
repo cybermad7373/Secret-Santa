@@ -10,9 +10,7 @@ import {
   cleanDisplayName,
   displayNameKey,
   joinBlock,
-  publishErrors,
   suggestDisplayName,
-  type FieldError,
   type JoinBlock,
 } from "@/domain/room-rules";
 import type { RoomInput } from "@/lib/room-form";
@@ -27,7 +25,7 @@ import { applyTransition } from "./transitions";
 
 type Tx = Prisma.TransactionClient;
 
-async function actorFor(tx: Tx, roomId: string, viewer: Viewer | null): Promise<Actor> {
+export async function actorFor(tx: Tx, roomId: string, viewer: Viewer | null): Promise<Actor> {
   if (!viewer) return { kind: "anonymous" };
   const [admin, seat] = await Promise.all([
     tx.roomAdmin.findUnique({
@@ -42,13 +40,13 @@ async function actorFor(tx: Tx, roomId: string, viewer: Viewer | null): Promise<
   return { kind: "user", admin: admin?.role ?? null, seat: seat?.status ?? null };
 }
 
-function authorize(actor: Actor, action: Action, room: { status: Prisma.RoomModel["status"] }): void {
+export function authorize(actor: Actor, action: Action, room: { status: Prisma.RoomModel["status"] }): void {
   const d = can(actor, action, room);
   if (!d.ok) throw new ServiceError(d.code);
 }
 
 /** Row lock so concurrent joins/transitions on one room run one at a time. */
-async function lockRoom(tx: Tx, roomId: string): Promise<void> {
+export async function lockRoom(tx: Tx, roomId: string): Promise<void> {
   await tx.$queryRaw`SELECT 1 FROM rooms WHERE id = ${roomId}::uuid FOR UPDATE`;
 }
 
@@ -59,23 +57,15 @@ function isUniqueViolation(e: unknown, ...fields: string[]): boolean {
   return fields.some((f) => meta.includes(f));
 }
 
-function roomData(input: RoomInput) {
+/** Details the host can change until the reveal. Nothing here affects the draw. */
+function roomDetails(input: RoomInput) {
   return {
     name: input.name,
     description: input.description,
-    expectedCount: input.expectedCount,
     budgetMin: input.budgetMin,
     budgetMax: input.budgetMax,
     currency: input.currency,
-    timezone: input.timezone,
-    ...input.dates,
     location: input.location,
-    allowedDomains: input.allowedDomains,
-    adminParticipates: input.adminParticipates,
-    assignmentMode: input.assignmentMode,
-    scoringEnabled: input.scoringEnabled,
-    archiveAfterDays: input.archiveAfterDays,
-    archiveMode: input.archiveMode,
   };
 }
 
@@ -123,7 +113,8 @@ export async function createRoom(viewer: Viewer, input: RoomInput): Promise<stri
       await prisma.$transaction(async (tx) => {
         const room = await tx.room.create({
           data: {
-            ...roomData(input),
+            ...roomDetails(input),
+            adminParticipates: input.adminParticipates,
             code,
             joinToken: randomBytes(24).toString("base64url"),
             ownerId: viewer.id,
@@ -153,35 +144,33 @@ export async function updateRoom(viewer: Viewer, roomId: string, input: RoomInpu
     if (!room) throw new ServiceError("NOT_FOUND");
     authorize(await actorFor(tx, roomId, viewer), "room.update", room);
 
-    await tx.room.update({ where: { id: roomId }, data: { ...roomData(input), version: { increment: 1 } } });
-    if (input.adminParticipates) {
-      await ensureAdminSeat(tx, roomId, viewer);
-    } else {
-      // DRAFT only: nobody else has joined and the seat holds no data yet.
-      await tx.participant.deleteMany({ where: { roomId, userId: viewer.id } });
+    await tx.room.update({
+      where: { id: roomId },
+      data: { ...roomDetails(input), version: { increment: 1 } },
+    });
+    // Taking part is chosen in the draft. Once the room is open the host joins
+    // through the invite link or leaves like anyone else.
+    if (room.status === "DRAFT") {
+      await tx.room.update({ where: { id: roomId }, data: { adminParticipates: input.adminParticipates } });
+      if (input.adminParticipates) {
+        await ensureAdminSeat(tx, roomId, viewer);
+      } else {
+        // Nobody else has joined yet; drop the host's seat.
+        await tx.participant.deleteMany({ where: { roomId, userId: viewer.id } });
+      }
     }
     await tx.auditLog.create({ data: { roomId, actorId: viewer.id, action: "room.updated" } });
   });
 }
 
-export type PublishResult = { ok: true } | { ok: false; errors: FieldError[] };
-
 /** DRAFT → OPEN: joining starts. */
-export async function publishRoom(viewer: Viewer, roomId: string, now = new Date()): Promise<PublishResult> {
-  return prisma.$transaction(async (tx) => {
+export async function publishRoom(viewer: Viewer, roomId: string, now = new Date()): Promise<void> {
+  await prisma.$transaction(async (tx) => {
     await lockRoom(tx, roomId);
     const room = await tx.room.findUnique({ where: { id: roomId } });
     if (!room) throw new ServiceError("NOT_FOUND");
     authorize(await actorFor(tx, roomId, viewer), "room.publish", room);
-
-    const errors = publishErrors(room, now);
-    if (errors.length) return { ok: false, errors };
-
-    await applyTransition(tx, room, "OPEN", viewer.id, {
-      publishedAt: now,
-      nextDeadlineAt: room.joinDeadline,
-    });
-    return { ok: true };
+    await applyTransition(tx, room, "OPEN", viewer.id, { publishedAt: now });
   });
 }
 
@@ -213,7 +202,7 @@ export async function joinRoom(
       if (!decision.ok) return { ok: false, reason: decision.code === "FORBIDDEN" ? "REMOVED" : "NOT_OPEN" };
 
       const active = await tx.participant.count({ where: { roomId: room.id, status: "ACTIVE" } });
-      const blocked = joinBlock(room, viewer.email, active, now);
+      const blocked = joinBlock(active);
       if (blocked) return { ok: false, reason: blocked };
 
       const name = cleanDisplayName(desiredName);
@@ -318,13 +307,9 @@ export type MyRoom = {
   code: string;
   name: string;
   status: Prisma.RoomModel["status"];
-  timezone: string;
-  joinDeadline: Date | null;
-  revealAt: Date | null;
   isAdmin: boolean;
   isParticipant: boolean;
   joined: number;
-  expectedCount: number | null;
 };
 
 /** Rooms the user hosts or has an active seat in, newest first. */
@@ -342,10 +327,6 @@ export async function listMyRooms(viewer: Viewer): Promise<MyRoom[]> {
       code: true,
       name: true,
       status: true,
-      timezone: true,
-      joinDeadline: true,
-      revealAt: true,
-      expectedCount: true,
       admins: { where: { userId: viewer.id }, select: { role: true } },
       participants: { where: { userId: viewer.id, status: "ACTIVE" }, select: { id: true } },
       _count: { select: { participants: { where: { status: "ACTIVE" } } } },
@@ -355,13 +336,9 @@ export async function listMyRooms(viewer: Viewer): Promise<MyRoom[]> {
     code: r.code,
     name: r.name,
     status: r.status,
-    timezone: r.timezone,
-    joinDeadline: r.joinDeadline,
-    revealAt: r.revealAt,
     isAdmin: r.admins.length > 0,
     isParticipant: r.participants.length > 0,
     joined: r._count.participants,
-    expectedCount: r.expectedCount,
   }));
 }
 
@@ -371,38 +348,31 @@ const PUBLIC_ROOM_FIELDS = {
   name: true,
   description: true,
   status: true,
-  timezone: true,
   currency: true,
   budgetMin: true,
   budgetMax: true,
   location: true,
-  expectedCount: true,
-  joinDeadline: true,
-  dropStart: true,
-  dropEnd: true,
-  collectionAt: true,
-  guessOpenAt: true,
-  revealAt: true,
-  allowedDomains: true,
 } as const satisfies Prisma.RoomSelect;
 
 export type RoomSummary = Prisma.RoomGetPayload<{ select: typeof PUBLIC_ROOM_FIELDS }>;
 
 export type RoomPage = {
-  room: RoomSummary & {
-    joinToken: string | null;
-    adminParticipates: boolean;
-    assignmentMode: string;
-    scoringEnabled: boolean;
-    archiveAfterDays: number;
-    archiveMode: string;
-  };
+  room: RoomSummary & { joinToken: string | null; adminParticipates: boolean };
   actor: Actor & { kind: "user" };
   canManage: boolean;
   mySeat: { id: string; displayName: string } | null;
   activeCount: number;
-  /** Admins only: display names of active participants. Never emails or anything secret. */
-  roster: { id: string; displayName: string; joinedAt: Date; isMe: boolean }[] | null;
+  /** Admins only: display names plus seen/placed status. Never emails or anything secret. */
+  roster:
+    | {
+        id: string;
+        displayName: string;
+        joinedAt: Date;
+        isMe: boolean;
+        seenMatch: boolean;
+        giftPlaced: boolean;
+      }[]
+    | null;
 };
 
 /** Everything the room page needs for this viewer, or null if they may not see the room. */
@@ -413,10 +383,6 @@ export async function getRoomPage(viewer: Viewer, code: string): Promise<RoomPag
       ...PUBLIC_ROOM_FIELDS,
       joinToken: true,
       adminParticipates: true,
-      assignmentMode: true,
-      scoringEnabled: true,
-      archiveAfterDays: true,
-      archiveMode: true,
     },
   });
   if (!room) return null;
@@ -434,7 +400,14 @@ export async function getRoomPage(viewer: Viewer, code: string): Promise<RoomPag
       ? prisma.participant.findMany({
           where: { roomId: room.id, status: "ACTIVE" },
           orderBy: { joinedAt: "asc" },
-          select: { id: true, displayName: true, joinedAt: true, userId: true },
+          select: {
+            id: true,
+            displayName: true,
+            joinedAt: true,
+            userId: true,
+            acknowledgedAt: true,
+            giftPlacedAt: true,
+          },
         })
       : null,
   ]);
@@ -445,7 +418,13 @@ export async function getRoomPage(viewer: Viewer, code: string): Promise<RoomPag
     canManage,
     mySeat,
     activeCount,
-    roster: roster?.map(({ userId, ...p }) => ({ ...p, isMe: userId === viewer.id })) ?? null,
+    roster:
+      roster?.map(({ userId, acknowledgedAt, giftPlacedAt, ...p }) => ({
+        ...p,
+        isMe: userId === viewer.id,
+        seenMatch: acknowledgedAt !== null,
+        giftPlaced: giftPlacedAt !== null,
+      })) ?? null,
   };
 }
 
@@ -461,11 +440,7 @@ export type JoinPreview = {
 };
 
 /** Room preview for the join link / QR landing (API.md: GET /join/:token). */
-export async function getJoinPreview(
-  joinToken: string,
-  viewer: Viewer | null,
-  now = new Date(),
-): Promise<JoinPreview | null> {
+export async function getJoinPreview(joinToken: string, viewer: Viewer | null): Promise<JoinPreview | null> {
   const room = await prisma.room.findUnique({ where: { joinToken }, select: PUBLIC_ROOM_FIELDS });
   if (!room) return null;
   const actor = await actorFor(prisma, room.id, viewer);
@@ -475,7 +450,7 @@ export async function getJoinPreview(
   if (actor.kind === "user" && actor.seat !== "ACTIVE") {
     const d = can(actor, "room.join", room);
     if (!d.ok) blocked = d.code === "FORBIDDEN" ? "REMOVED" : "NOT_OPEN";
-    else blocked = joinBlock(room, viewer!.email, activeCount, now);
+    else blocked = joinBlock(activeCount);
   } else if (room.status !== "OPEN") {
     blocked = "NOT_OPEN";
   }

@@ -2,7 +2,7 @@ import pino from "pino";
 
 /**
  * Field names whose values must never reach logs (CLAUDE.md, SPEC §9.2):
- * receiver ids, wishlist fields, reveal card text, tokens, secrets.
+ * receiver ids, reveal card text, tokens, secrets.
  * Matched at any depth up to 3 levels.
  */
 export const REDACTED_KEYS = [
@@ -12,13 +12,8 @@ export const REDACTED_KEYS = [
   "receiverEnc",
   "receiver_enc",
   "receiverBidx",
-  "wishlist",
-  "likes",
-  "dislikes",
-  "sizes",
-  "allergies",
-  "avoid",
-  "links",
+  "messageEnc",
+  "message_enc",
   "publicText",
   "public_text",
   "privateText",
@@ -30,6 +25,10 @@ export const REDACTED_KEYS = [
   "sessionToken",
   "nonce",
   "password",
+  "passwordHash",
+  "confirmPassword",
+  "tokenHash",
+  "nonceHash",
   "secret",
   "authorization",
   "cookie",

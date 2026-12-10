@@ -6,16 +6,13 @@ import { getJoinPreview } from "@/server/services/rooms";
 import { JoinForm } from "@/components/room-actions";
 import { RoomDetails } from "@/components/room-details";
 import { Notice } from "@/components/room-ui";
-import { Bezel, Eyebrow, IslandNav, PillLink } from "@/components/ui";
+import { ButtonLink, Card, SiteNav, linkClass } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Join a room · Secret Santa", referrer: "no-referrer" };
 
 const BLOCKED: Record<string, string> = {
-  NOT_OPEN: "This room isn't taking new people right now.",
+  NOT_OPEN: "This room isn't taking new people any more — the host has frozen it.",
   REMOVED: "The organizer removed you from this room. Ask them if this was a mistake.",
-  DEADLINE_PASSED: "The join deadline for this room has passed.",
-  DOMAIN_NOT_ALLOWED:
-    "This room is only for people with certain work email addresses, and the one you're signed in with isn't on the list.",
   FULL: "This room is full.",
 };
 
@@ -34,37 +31,35 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
 
   return (
     <>
-      <IslandNav />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-8 px-4 pb-24 pt-32 sm:px-6 sm:pt-40">
-        <header className="flex flex-col items-start gap-4">
-          <div className="rise">
-            <Eyebrow>You&apos;re invited</Eyebrow>
-          </div>
-          <h1
-            className="rise break-words text-4xl font-semibold leading-[0.95] tracking-[-0.04em] sm:text-6xl"
-            style={{ ["--d" as string]: "100ms" }}
-          >
+      <SiteNav />
+      <main
+        id="main"
+        className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-8 px-5 pb-24 pt-12 sm:px-6 sm:pt-16"
+      >
+        <header className="rise flex flex-col items-start gap-3">
+          <p className="text-sm font-semibold text-accent">You&apos;re invited</p>
+          <h1 className="break-words text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">
             {room.name}
           </h1>
           {room.description && (
-            <p className="rise whitespace-pre-line leading-relaxed text-muted">{room.description}</p>
+            <p className="whitespace-pre-line text-[17px] leading-relaxed text-muted">{room.description}</p>
           )}
-          <p className="text-sm text-muted">{preview.activeCount} people have joined so far.</p>
+          <p className="text-sm text-subtle">{preview.activeCount} people have joined so far.</p>
         </header>
 
-        <Bezel coreClassName="flex flex-col gap-5 p-6 sm:p-8">
+        <Card className="flex flex-col gap-5 p-6 sm:p-8">
           {!viewer ? (
             <>
-              <p className="leading-relaxed text-muted">
+              <p className="text-[15px] leading-relaxed text-muted">
                 Sign in to join. You&apos;ll come straight back here afterwards.
               </p>
-              <PillLink href={`/login?next=${encodeURIComponent(next)}`}>Sign in to join</PillLink>
+              <ButtonLink href={`/login?next=${encodeURIComponent(next)}`}>Sign in to join</ButtonLink>
             </>
           ) : blocked ? (
             <>
               <Notice tone="error">{BLOCKED[blocked]}</Notice>
               {preview.isAdmin && (
-                <Link href={`/r/${room.code}`} className="text-sm text-muted underline underline-offset-4">
+                <Link href={`/r/${room.code}`} className={`text-sm ${linkClass}`}>
                   Go to your room
                 </Link>
               )}
@@ -72,7 +67,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
           ) : (
             <JoinForm token={token} suggestedName={preview.suggestedName ?? ""} />
           )}
-        </Bezel>
+        </Card>
 
         <RoomDetails room={room} />
       </main>

@@ -3,6 +3,7 @@ export type ServiceErrorCode =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "NOT_ALLOWED_IN_PHASE"
+  | "GIFT_NOT_PLACED"
   | "CONFLICT"
   | "VALIDATION"
   | "RATE_LIMITED";

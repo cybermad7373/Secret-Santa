@@ -9,8 +9,8 @@
 
 - The room admin must never be able to learn a giver→receiver pair or read a private message (except a message its receiver reported). Check this for every new endpoint, query, log line, email and export.
 - Every mutating action checks role and room phase on the server through `policy.can`. Hiding a button is not a control.
-- Emails never contain receiver names, message text, wishlist content or login tokens (other than the login email itself).
-- Never log receiver ids, wishlist fields or reveal card text.
+- Emails never contain receiver names, message text or login tokens (other than the login emails themselves: magic link, sign-up confirmation, password reset).
+- Never log receiver ids or reveal card text.
 - Only repositories in `src/server/db` decrypt `_enc` columns.
 - `src/domain` is pure: no I/O, no imports from `src/server` or `src/app`.
 - Phase transitions go through `lifecycle` and are written to the audit log in the same transaction.

@@ -8,6 +8,12 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // On Windows, spawning a child Node process for dev/build workers can fail
+    // with 0xC0000142 ("DLL initialization failed") under load. Threads avoid
+    // starting a new process, so the worker keeps running inside the server.
+    workerThreads: true,
+  },
   turbopack: {
     rules: {
       "*.css": {

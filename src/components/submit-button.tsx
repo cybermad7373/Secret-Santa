@@ -2,9 +2,9 @@
 
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import { IconWell, pillGhost, pillPrimary } from "./ui";
+import { buttonPrimary, buttonSecondary } from "./ui";
 
-/** Form submit pill with a pending spinner; disables itself while the action runs. */
+/** Form submit button with a pending spinner; disables itself while the action runs. */
 export function SubmitButton({
   children,
   pendingLabel,
@@ -24,17 +24,21 @@ export function SubmitButton({
       type="submit"
       disabled={pending}
       aria-busy={pending}
-      className={`${variant === "primary" ? pillPrimary : pillGhost} ${full ? "sm:w-full" : ""} disabled:cursor-progress disabled:opacity-80`}
+      className={`${variant === "primary" ? buttonPrimary : buttonSecondary} ${full ? "sm:w-full" : ""} disabled:cursor-progress`}
     >
-      <span className="flex items-center gap-3">
-        {icon}
-        {pending ? (pendingLabel ?? "Working…") : children}
-      </span>
-      <IconWell tone={variant === "primary" ? "light" : "dark"}>
-        {pending ? (
-          <span className="h-4 w-4 animate-spin rounded-full border-[1.5px] border-white/30 border-t-white" />
-        ) : undefined}
-      </IconWell>
+      {pending ? (
+        <span
+          aria-hidden
+          className={`h-4 w-4 animate-spin rounded-full border-[1.5px] ${
+            variant === "primary"
+              ? "border-background/30 border-t-background"
+              : "border-white/20 border-t-foreground"
+          }`}
+        />
+      ) : (
+        icon
+      )}
+      {pending ? (pendingLabel ?? "Working…") : children}
     </button>
   );
 }

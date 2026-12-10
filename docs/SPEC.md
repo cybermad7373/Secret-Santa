@@ -6,12 +6,11 @@ Single source of truth for behavior. v2 = original spec + fixes listed in [REVIE
 
 ## 1. Roles
 
-| Role                          | Who                                    | Powers                                                                                                                                        | Never sees                                                                                                        |
-| ----------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Admin**                     | Creates the room; may also participate | Configure room, lock/reopen, run assignment, advance phases, withdraw/add participants, send reminders, moderate public lines, archive/cancel | Giver→receiver mapping, private messages (except ones a receiver reports), wishlists of others, per-person status |
-| **Co-admin** (optional, R:C5) | Appointed by admin                     | Same as admin except deleting the room or removing other admins                                                                               | Same as admin                                                                                                     |
-| **Participant**               | Anyone who joins via link, QR or code  | Wishlist, see own receiver, place gift, reveal card, collect, guess, view reveal, thank Santa                                                 | Anyone else's receiver until REVEALED                                                                             |
-| **System**                    | Cron tick + rules engine               | Assignment, phase gates, reminders, auto-transitions, archival                                                                                | —                                                                                                                 |
+| Role                          | Who                                    | Powers                                                                                                                                                                  | Never sees                                                                               |
+| ----------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| **Admin**                     | Creates the room; may also participate | Edit room details, remove people while joining is open, and move the room forward one step at a time: open, freeze, draw names, reveal, close; cancel before the reveal | Giver→receiver mapping before the reveal, anyone's card text or who wrote one (only a count), per-person description/message progress |
+| **Co-admin** (optional, R:C5) | Appointed by admin                     | Same as admin except deleting the room or removing other admins                                                                                                         | Same as admin                                                                            |
+| **Participant**               | Anyone who joins via link, QR or code  | See own receiver, "I've seen my match", mark the gift as placed, then write a public description and a private message to their receiver, view the reveal and open their own card | Anyone else's receiver or card until REVEALED (and others' messages ever)                |
 
 An admin who participates is treated exactly like any participant for secret data. Admin powers never widen what their participant seat can read.
 
@@ -19,12 +18,16 @@ An admin who participates is treated exactly like any participant for secret dat
 
 ## 2. Identity and access
 
-- **Login:** SSO (Microsoft Entra ID, Google) preferred; email magic link as fallback. No anonymous joins.
+- **Login:** SSO (Microsoft Entra ID, Google) preferred; email + password account or email magic link as fallback. No anonymous joins.
+- **Password accounts:**
+  - **Sign-up** asks for name, email and password (typed twice). No user row is created until the user opens the confirmation link: single use, 30-minute expiry, bound to the signing-up browser like magic links. Confirming marks the email verified. If the email already belongs to an SSO or magic-link account, confirming adds the password to that account.
+  - **Password rules** (NIST SP 800-63B): 12–128 characters after Unicode NFKC normalization; no composition rules; rejected if common, a single repeated character, or built from the user's name, email or the app name. Stored as scrypt hashes only.
+  - **No account enumeration:** sign-up, sign-in and reset answer the same whether or not the email has an account. Sign-in errors say only "Email or password is incorrect". A sign-up for an email that already has a password emails the owner a notice instead of a link. Emails are sent after the response so timing does not differ.
+  - **Forgot password** emails a reset link (single use, 15-minute expiry, browser-bound) only to accounts that have a password; a password-less account gets a note on how it signs in. Opening a link only shows a page; using it needs a button press, so mail scanners cannot spend it. A weak new password does not use up the link. A reset signs the account out on every device and emails a "password changed" notice.
 - **Magic links (R:A1):** single use, 10-minute expiry, bound to the requesting browser via a nonce cookie. A forwarded link does not work on another device.
-- **Domain restriction (R:D4):** a room may list allowed email domains; others cannot join. Matching is exact (`corp.com` does not admit `mail.corp.com`).
 - **One identity = one seat per room.** Re-scanning the QR reopens the same seat.
 - **Display names** are unique per room (case-insensitive). On clash the system suggests a suffix ("Priya S.") and the user can edit it.
-- **Sensitive views** (receiver, wishlist of receiver, private message) require an authenticated session. Emails only ever link to the app, never to a login token.
+- **Sensitive views** (receiver, private message) require an authenticated session. Emails only ever link to the app, never to a login token, except the login emails themselves (magic link, sign-up confirmation, password reset).
 - **Room code:** 8 characters from an unambiguous alphabet (no 0/O/1/I/L). Join by code is rate limited.
 
 ---
@@ -32,233 +35,127 @@ An admin who participates is treated exactly like any participant for secret dat
 ## 3. Room lifecycle
 
 ```
-DRAFT → OPEN ⇄ LOCKED → ASSIGNED → GIFT_DROP → COLLECTION → GUESSING → REVEALED → ARCHIVED
-                                                          └──────(guessing disabled)──────┘
-any state before REVEALED → CANCELLED
+DRAFT → OPEN → LOCKED → ASSIGNED → REVEALED → ARCHIVED
+  └───────┴───────┴─────────┴──→ CANCELLED
 ```
 
-Transitions are one-way except `LOCKED → OPEN` (before assignment). Every transition is written to the audit log with actor (user or `system`), from/to status and time.
+There are **no deadlines and no automatic transitions**. The host moves the room forward by pressing one button per step, whenever the group is ready. Every step:
+
+- is available only when the step before it is done (the page shows only the next step's button),
+- happens only after the host confirms in a dialog that says what will change,
+- is one-way: nothing can be undone, and a step cannot be repeated,
+- is checked again on the server (`policy.can` for role and phase, room row lock, status + version guard), so a stale page or a double click is refused instead of applied twice,
+- is written to the audit log with actor, from/to status and time, in the same transaction.
 
 ### 3.1 Transition table (R:C1)
 
-| From → To                    | Manual trigger                                          | Automatic trigger                                            | Guard                    | If guard fails                                                                 |
-| ---------------------------- | ------------------------------------------------------- | ------------------------------------------------------------ | ------------------------ | ------------------------------------------------------------------------------ |
-| DRAFT → OPEN                 | Admin "Publish"                                         | —                                                            | Config valid (§3.2)      | Show errors                                                                    |
-| OPEN → LOCKED                | Admin "Lock" (confirm modal: "12 joined / 12 expected") | At `join_deadline`                                           | Active ≥ 3               | Room stays OPEN with joins closed; admin notified to extend deadline or cancel |
-| LOCKED → OPEN                | Admin "Reopen"                                          | —                                                            | No assignment yet        | —                                                                              |
-| LOCKED → ASSIGNED            | Admin "Run assignment"                                  | At `drop_start` if still LOCKED (admin reminded 24 h before) | Assignment feasible (§4) | Room stays LOCKED; admin told which exclusions conflict                        |
-| ASSIGNED → GIFT_DROP         | Admin "Open drop early"                                 | At `drop_start`                                              | —                        | —                                                                              |
-| GIFT_DROP → COLLECTION       | Admin "Force advance"                                   | At `collection_at`                                           | —                        | —                                                                              |
-| COLLECTION → GUESSING        | Admin "Force advance"                                   | At `guess_open_at`                                           | Guessing enabled (§3.8)  | Go to REVEALED instead, at `guess_open_at`                                     |
-| GUESSING → REVEALED          | Admin "Reveal"                                          | At `reveal_at`                                               | —                        | —                                                                              |
-| REVEALED → ARCHIVED          | Admin "Archive now"                                     | At `reveal_at + archive_after_days`                          | —                        | —                                                                              |
-| any pre-REVEALED → CANCELLED | Admin "Cancel room" (type room name to confirm)         | —                                                            | —                        | —                                                                              |
+| From → To                    | Host button (confirm dialog)                         | Guard                   | If guard fails                  |
+| ---------------------------- | ---------------------------------------------------- | ----------------------- | ------------------------------- |
+| DRAFT → OPEN                 | "Open room for joining"                              | —                       | —                               |
+| OPEN → LOCKED                | "Freeze the room" (shows head count)                 | Active participants ≥ 3 | Button disabled; server refuses |
+| LOCKED → ASSIGNED            | "Draw names"                                         | Active participants ≥ 3 | Server refuses                  |
+| ASSIGNED → REVEALED          | "Reveal the Santas" (shows seen-match / card counts) | —                       | —                               |
+| REVEALED → ARCHIVED          | "Close the room"                                     | —                       | —                               |
+| any pre-REVEALED → CANCELLED | "Cancel room" (type the room name to confirm)        | Typed name matches      | Server refuses                  |
 
-Automatic transitions are idempotent and evaluated from stored timestamps (§8).
+There is no "reopen": once frozen, the roster stays frozen.
 
 ### 3.2 DRAFT — create room
 
-Admin provides:
+Host provides only:
 
-- Name, optional description
-- Expected participant count (only used in the lock confirmation)
-- Budget min–max and currency (ISO 4217)
-- Time zone (IANA, default from admin's browser) (R:C3)
-- Dates: `join_deadline`, `drop_start`, `drop_end`, `collection_at`, `guess_open_at`, `reveal_at`
-- Drop location text
-- Allowed email domains (optional)
-- Exclusion pairs (optional; can be added until assignment; "import last year's pairs" from a previous room, R:D5)
-- Admin participates? (yes/no)
-- Assignment mode: **Random** (default) or **Ring** (R:A3)
-- Scoring/leaderboard on/off
-- `archive_after_days` (default 30) and archive mode: _keep public summary_ or _delete everything_
-- Co-admins (optional)
+- Name (required), optional note for everyone
+- Budget min–max (optional) and currency (ISO 4217)
+- Where gifts are exchanged (optional text)
+- "I'm taking part too" (yes/no; only while DRAFT, afterwards the host joins through the invite link or leaves like anyone)
 
-Validation:
+Validation: budget_min ≤ budget_max, both ≥ 0; text limits name 80, note 500, place 200.
 
-- `join_deadline < drop_start < drop_end ≤ collection_at ≤ guess_open_at < reveal_at`, all in the future at publish
-- budget_min ≤ budget_max, both ≥ 0
-- Text limits: name 80, description 500, location 200
-
-System generates the room code, join link and QR.
+Name, note, budget and place stay editable until the reveal; they never affect the draw. The system generates the room code, join link and QR.
 
 ### 3.3 OPEN — join
 
-Participant: open link/QR → log in → set display name → fill wishlist (likes, dislikes, sizes, allergies, please avoid, up to 5 links). The wishlist is visible later **only to their Santa**. Participants can leave freely.
+Participant: open link/QR → log in → set display name. Participants can leave freely.
 
-Admin sees joined vs expected and the list of display names, and can remove a wrong entry. Someone who left can rejoin with the same link; someone the admin removed cannot rejoin on their own.
+The host sees how many have joined and the list of display names, and can remove a wrong entry (confirm first). Someone who left can rejoin with the same link; someone the host removed cannot rejoin on their own.
 
 Any signed-in user can host a room. Sharing options once the room is OPEN: invite link, QR code (rendered on our server, downloadable as PNG), room code typed at `/join`, the device share sheet, WhatsApp / email / SMS with a prepared message, and a printable poster. A room code only resolves once the room has been published.
 
-Joins close at `join_deadline` or lock, whichever is first. Max 200 participants (R:E7).
+Joins close when the host freezes the room. Max 200 participants (R:E7).
 
-### 3.4 LOCKED — roster frozen
+### 3.4 LOCKED — frozen
 
-No joins or leaves. Wishlists still editable. Admin can Reopen or Run assignment. Exclusions still editable.
+No joins, leaves or removals. The host's only forward step is "Draw names".
 
-### 3.5 ASSIGNED — secret pairing
+### 3.5 ASSIGNED — names drawn
 
-The system runs the assignment (§4) and stores it encrypted (§9).
+The system draws names (§4) and stores each giver's receiver encrypted (§9).
 
-Each participant sees: "You are Secret Santa for **[Name]**", the receiver's wishlist, budget, key dates. They get an email "Your match is ready — open the app" (no name). They tap **"I've seen my match"**. Admin sees _Assigned ✔ / Acknowledged 10/12_.
+Each participant sees "You're the Secret Santa for **[Name]**" and taps **"I've seen my match"**. The page tells them a card will be needed once the gift is placed. When they have physically placed the gift they tap **"I've placed the gift"** (one-way, timestamped, idempotent). Only then the two-field card unlocks:
 
-Wishlists stay editable; if a receiver edits theirs, their Santa gets an in-app notice "Your receiver updated their wishlist" (R:D2).
+- **Description** — a few lines describing the receiver (up to 300 characters), shown to everyone with the pair list at the reveal.
+- **Private message** — a personal message for the receiver (up to 1000 characters), shown only to the receiver.
 
-**Withdrawal (before GIFT_DROP)** — admin marks participant X Withdrawn:
+Both fields are encrypted and editable until the reveal. Before the reveal they are never readable by the host; after it, the description is public with the pair list and the message stays private to the receiver. In the roster the host sees each person's status — seen their match, gift placed — but never who drew whom. Card writing is shown as counts only: _cards written 5 / 10_. A host who participates sees their own card like any participant.
 
-1. Blocked if active participants would fall below 3 (R:B3).
-2. Direct splice: X's giver G now gives to X's receiver R.
-3. If G→R violates an exclusion or would be a self-match, find one other edge G2→R2 such that G→R2 and G2→R are both allowed; apply the swap (R:B2).
-4. Everyone whose receiver changed gets "Your match has changed, please check the app" and must acknowledge again.
-5. If no repair exists, admin is told; full re-run is allowed only if nobody has acknowledged yet.
+The reveal is not blocked while some gifts are unplaced or some cards are unwritten; the host decides using the counts and is warned in the confirmation dialog.
 
-X loses access to the room's secret views; their wishlist and reveal card are deleted.
+### 3.6 REVEALED
 
-**Late participant (before GIFT_DROP, R:B4)** — admin adds L (L must already have an account or receives an invite): pick a random edge A→B where A→L and L→B are allowed; replace with A→L→B. Only A is notified.
+Triggered by the host. Everyone in the room (host included) sees the full giver → receiver list, and next to each pair the description that Santa wrote about their receiver. Each participant also sees who their own Santa was and the private message that Santa wrote for them — that message is visible only to its receiver. Cards can no longer be edited.
 
-### 3.6 GIFT_DROP — buy, tag, place
+### 3.7 ARCHIVED — closed
 
-Opens at `drop_start`. Wishlists freeze.
+Triggered by the host. The room is read-only. The pair list and each person's own card stay readable.
 
-1. **Gift tag:** printable/showable tag with receiver's display name, room name, and a **pickup code + QR** that identifies the receiver's slot only (R:D1). No giver information.
-2. **"Gift placed"** — idempotent, records time. Allowed until COLLECTION starts. `placed_at` is never shown to anyone.
-3. **Reveal card** (unlocked after "Gift placed"):
-   - Public: "Describe [Receiver] in a few lines" — max 300 chars, passes the content filter (R:A6)
-   - Private: "Your personal message to [Receiver]" — max 1000 chars
-   - Hint: _"Don't mention anything only you would know — it gives you away!"_
-   - Editable until COLLECTION starts.
+### 3.8 CANCELLED
 
-Admin sees _Gifts placed 9/12_ and a "Remind pending" button (rate limited to once per 6 h). Reminders go automatically at `drop_end − 24 h` and `drop_end − 2 h` to anyone not marked placed.
-
-Missing reveal card at reveal: public line becomes _"Your Santa was a little shy this year 🎅"_; no private message.
-
-**Withdrawal during or after GIFT_DROP:** no re-link. If the withdrawn person had not placed, their receiver is flagged "to be handled offline" and the admin dashboard says so. If they had placed, the gift stays and their receiver is marked "no Santa" for guessing (R:D3).
-
-### 3.7 COLLECTION — pick up
-
-- Receiver scans the tag QR or enters the pickup code → "Gift collected". Manual "Gift collected" button also available.
-- **"My gift isn't here"** → admin notified with receiver's name only; the defaulting giver is privately nudged; receiver's status shows "being handled".
-- Admin can force-advance.
-
-### 3.8 GUESSING — who was my Santa?
-
-**Enabled only if** active participants with a Santa ≥ 6 (R:A2). Otherwise the room goes straight to REVEALED at `guess_open_at`, and the wizard and lock modal say so in advance.
-
-- Guess list: all active participants except yourself (withdrawn excluded; non-participating admin excluded).
-- 3 attempts. Feedback only _"Not them — 2 attempts left"_ or _"Correct!"_. No undo.
-- Receivers with "no Santa" skip guessing.
-- Public lines stay hidden.
-- Scoring (if on): 3 / 2 / 1 / 0.
-- Admin sees _Guessed 7/12_ (finished, either correct or out of attempts).
-
-### 3.9 REVEALED
-
-Triggered by admin or `reveal_at`.
-
-Everyone sees:
-
-- Full giver → receiver list (withdrawn people omitted)
-- Public lines with the Santa's name (or "[hidden by admin]")
-- Own private message (receiver only, in-app only)
-- Guess results and leaderboard (if enabled)
-- **Thank my Santa** — one emoji + optional 140-char note, visible to the Santa
-
-Moderation:
-
-- Admin can hide any public line at any time after reveal.
-- Non-participating admin may also hide lines during GUESSING (moderation hold, without giver names) (R:A6).
-- **Report private message** (receiver only): discloses that one message and its author to the admins, logged in the audit log (R:A5).
-
-Room becomes read-only except thank-you notes, hide actions and reports.
-
-### 3.10 ARCHIVED
-
-At `reveal_at + archive_after_days`, or by admin:
-
-- _Keep public summary:_ delete wishlists, private messages, guesses detail, thank-you notes, gift statuses; keep pair list + public lines (non-hidden).
-- _Delete everything:_ remove all room data; keep only an audit stub (room id, dates, counts).
-- The room key is destroyed (crypto-shredding) so backups cannot restore secrets.
-- Warning email 7 days before: "Private messages will be deleted on DD-MM-YYYY".
-- Export (CSV/PDF) of public summary available before and after archive. Exports never contain private messages or wishlists.
-
-### 3.11 CANCELLED
-
-All participants notified "This room was cancelled". All room data deleted except the audit stub; room key destroyed.
+Before the reveal the host can cancel by typing the room name. Assignments and cards are deleted and the room key is destroyed (crypto-shredding), so backups cannot be read either.
 
 ---
 
 ## 4. Assignment algorithm
 
-Input: active participants P (n ≥ 3), exclusion pairs E (symmetric), mode.
+Input: active participants P (n ≥ 3).
 
-**Allowed graph:** edge g→r allowed if g ≠ r and {g, r} ∉ E.
+Draw a uniform random **derangement**: shuffle P with a CSPRNG (Fisher–Yates) and reject any shuffle where someone draws themselves (≈37% of shuffles are accepted, so this ends almost at once; capped at 10 000 tries). If the cap is ever hit, fall back to Sattolo's algorithm (a single random cycle), which never has a fixed point.
 
-**Random mode (default):**
+Output: one row per giver with the encrypted receiver and a blind index of the receiver (HMAC under the room key).
 
-1. Feasibility: find a perfect matching in the bipartite graph givers × receivers over allowed edges (Hopcroft–Karp). If none, report the Hall-violating set ("These 3 people can only give to these 2 people") and stop.
-2. Sample: draw a uniform random permutation (CSPRNG); accept if every edge is allowed. Up to 10 000 tries.
-3. Fallback: randomized matching (shuffle adjacency, then augment) — valid but not perfectly uniform; record `algorithm = fallback` on the assignment.
+Properties covered by tests (property-based): no self-match, permutation (each person gives once and receives once), roughly uniform over derangements, valid even with an adversarial random source.
 
-**Ring mode:** shuffle (Sattolo's algorithm) with rejection on exclusions up to 10 000 tries, then randomized backtracking for a Hamiltonian cycle with a time cap of 2 s. On failure: "Could not find a ring with these exclusions — try Random mode or remove an exclusion."
-
-Output: a set of (giver, receiver) rows, `version = 1`. Re-links and late joins increment version and keep history encrypted.
-
-Properties covered by tests (property-based): no self-match, permutation (each person gives once and receives once), exclusions honored, ring mode is a single cycle, distribution roughly uniform over many runs.
+Exclusion pairs, ring mode, withdrawal re-linking and late joiners are not in this version.
 
 ---
 
 ## 5. Notifications
 
-All notifications are in-app; the "Email" column lists ones also emailed. Emails contain no names of receivers, no message text, no login tokens.
+Planned, not built yet. All notifications will be in-app; these will also be emailed. Emails contain no names of receivers, no card text, no login tokens.
 
-| Event                                  | Email | Recipient        | Content                                          |
-| -------------------------------------- | ----- | ---------------- | ------------------------------------------------ |
-| Joined room                            | —     | Joiner           | Welcome, dates, budget                           |
-| Roster locked                          | ✔     | All              | "Assignments coming soon"                        |
-| Join deadline passed below minimum     | ✔     | Admins           | Extend or cancel                                 |
-| Assignment pending (drop_start − 24 h) | ✔     | Admins           | "Run assignment or it will run automatically"    |
-| Assigned                               | ✔     | All              | "Your match is ready — open the app"             |
-| Match changed                          | ✔     | Affected givers  | "Please re-check your match"                     |
-| Receiver updated wishlist              | —     | That Santa       | "Your receiver updated their wishlist"           |
-| Drop reminder (drop_end − 24 h, −2 h)  | ✔     | Not yet placed   | "Don't forget to place your gift"                |
-| Collection open                        | ✔     | All              | Location and time                                |
-| Gift missing nudge                     | ✔     | Defaulting giver | "Your gift hasn't been found at the drop spot"   |
-| Gift missing flag                      | ✔     | Admins           | Receiver's display name                          |
-| Guessing open                          | ✔     | Guessers         | "Make your 3 guesses"                            |
-| Revealed                               | ✔     | All              | "The reveal is live — log in"                    |
-| Thank-you received                     | —     | Santa            | Emoji + note                                     |
-| Message reported                       | ✔     | Admins           | "A private message was reported — review in app" |
-| Archive warning (−7 days)              | ✔     | All              | Deletion date                                    |
-| Room cancelled                         | ✔     | All              | Cancelled notice                                 |
-
-Users can mute non-critical emails per room; critical ones (assigned, match changed, collection open, revealed) cannot be muted.
+| Event          | Recipient | Content                              |
+| -------------- | --------- | ------------------------------------ |
+| Room frozen    | All       | "Names will be drawn soon"           |
+| Names drawn    | All       | "Your match is ready — open the app" |
+| Revealed       | All       | "The reveal is live — log in"        |
+| Room cancelled | All       | Cancelled notice                     |
 
 ---
 
 ## 6. Screens
 
-### Admin
+### Host
 
-1. Create room wizard (basics → dates → rules → review)
-2. Room dashboard — phase stepper, counts (joined / acknowledged / placed / collected / guessed), next action, reminder button, warnings (below minimum, offline-handling flags)
-3. Participants — list; remove (OPEN), withdraw / add late (ASSIGNED), co-admins
-4. Exclusions — pairs editor, import from previous room
-5. Moderation — public lines with hide toggle (rules in §3.9); reported messages
-6. Audit log
-7. Settings — dates (editable only for future phases), archive options, cancel room
+1. Create / edit room (name, note, budget, place, taking part)
+2. Room page — host controls: progress track (Joining → Frozen → Names drawn → Revealed → Closed), counts (joined, seen match, gifts placed, cards written), one button for the next step behind a confirm dialog, "Cancel room"
+3. Invite panel (OPEN) — link, QR, code, share sheet, poster
+4. Who's in — names plus per-person seen-match and gift-placed status; remove while OPEN
 
 ### Participant
 
 1. Join / display name
-2. My wishlist
-3. My match — receiver, their wishlist, budget, dates, acknowledgement
-4. Gift tag (print view) + "Gift placed"
-5. Reveal card — public + private editors with counters
-6. Collection — scan QR / enter code / "My gift isn't here"
-7. Guess — 3-attempt picker
-8. Reveal — pairs, public lines, my private message, leaderboard, thank my Santa, report
-9. My rooms (home) — list of rooms and their phase
-10. Account — notification settings, export my data, delete account
+2. My match — receiver, "I've seen my match", "I've placed the gift", the description and private-message editors (which unlock after the gift is placed) (ASSIGNED)
+3. Reveal — who my Santa was and their private message, the full pair list with public descriptions
+4. My rooms (home)
 
 ---
 
@@ -270,13 +167,8 @@ See [DATA-MODEL.md](DATA-MODEL.md) for the full schema. Changes from v1: Room ga
 
 ## 8. Time and scheduling
 
-- All timestamps stored UTC; displayed in the room's time zone.
-- **Deadline-driven state machine:** a pure function `dueTransition(room, now)` returns the transition (if any) that the timestamps require. It runs:
-  - from a cron tick every minute over rooms with a passed deadline, and
-  - lazily at the start of every request for that room.
-- Applying a transition locks the room row, re-checks the guard and version, updates status, writes the audit entry and queues notifications in the same transaction.
-- Reminders are rows in a `scheduled_reminder` table with a unique key (room, kind, fire_at); the tick sends due ones and marks them sent in the same transaction as the outbox insert.
-- Emails go through a transactional **outbox**; a sender drains it with retries and exponential backoff. A crash never loses or duplicates a notification.
+- All timestamps stored UTC.
+- There are no scheduled transitions: every phase change is a host action (§3). The room records when each step happened (`published_at`, `locked_at`, `drawn_at`, `revealed_at`, `archived_at`, `cancelled_at`).
 
 ---
 
@@ -295,10 +187,10 @@ See [DATA-MODEL.md](DATA-MODEL.md) for the full schema. Changes from v1: Room ga
 ### 9.2 Controls
 
 - **Authorization on every endpoint**, central policy function `can(user, action, room)` that checks role and phase together. UI hiding is never the control.
-- **Encryption at rest:** per-room data key (AES-256-GCM), wrapped with a master key from env/KMS. Encrypted: assignment receiver, private text, wishlist fields. Receiver lookup via `HMAC-SHA256(room_key, receiver_id)` blind index.
-- **Crypto-shredding** on archive/cancel: destroy `wrapped_room_key`.
-- **Never logged:** receiver ids, wishlist content, card text. Logger redacts by field name.
-- **Rate limits:** login request (5 / 15 min per email), join by code (20 / h per user), guess (one in flight per user).
+- **Encryption at rest:** per-room data key (AES-256-GCM), wrapped with a master key from env (`MASTER_KEY_V1`). Encrypted: assignment receiver, card. Associated data binds each ciphertext to its room, table, column and row. Receiver lookup via `HMAC-SHA256(room_key, receiver_id)` blind index.
+- **Crypto-shredding** on cancel: destroy `wrapped_room_key` and delete the ciphertext rows.
+- **Never logged:** receiver ids, description or message text. Logger redacts by field name.
+- **Rate limits:** magic-link request (5 / 15 min per email, 20 / h per IP), password sign-in (10 / 15 min per email, 30 / 15 min per IP), sign-up and password-reset requests (5 / 15 min per email, 10 / h per IP), link redemption (20 / 15 min per IP), join by code (20 / h per user), guess (one in flight per user). Counters live in Postgres and key on hashes, never raw emails or IPs.
 - **Idempotency:** mutating actions accept an `Idempotency-Key`; repeats return the stored result.
 - **Headers:** strict CSP, HSTS, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` (keeps room URLs out of third-party logs).
 - **Audit log** is append-only from the app's point of view.
@@ -306,7 +198,7 @@ See [DATA-MODEL.md](DATA-MODEL.md) for the full schema. Changes from v1: Room ga
 ### 9.3 Data retention and user rights
 
 - Archive deletes as per §3.10.
-- Account deletion: removes the user's wishlists, cards, guesses and reactions in active rooms (as if withdrawn); in revealed/archived rooms their display name becomes "Former participant".
+- Account deletion: removes the user's cards, guesses and reactions in active rooms (as if withdrawn); in revealed/archived rooms their display name becomes "Former participant".
 - Self-service export of the user's own data (JSON).
 
 ### 9.4 Accepted residual risks

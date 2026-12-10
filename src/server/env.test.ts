@@ -55,3 +55,16 @@ describe("parseEnv email transport", () => {
     );
   });
 });
+
+describe("parseEnv master key", () => {
+  it("accepts a 32-byte base64 key", () => {
+    const key = Buffer.alloc(32, 7).toString("base64");
+    expect(parseEnv({ ...base, MASTER_KEY_V1: key }).MASTER_KEY_V1).toBe(key);
+  });
+
+  it("rejects a key of the wrong length without echoing it", () => {
+    const key = Buffer.alloc(16, 7).toString("base64");
+    expect(() => parseEnv({ ...base, MASTER_KEY_V1: key })).toThrow(/MASTER_KEY_V1/);
+    expect(() => parseEnv({ ...base, MASTER_KEY_V1: key })).not.toThrow(new RegExp(key.slice(0, 8)));
+  });
+});

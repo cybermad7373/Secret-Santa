@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { prisma } from "@/server/db/client";
 import { env } from "@/server/env";
 
@@ -40,15 +40,17 @@ export async function startSession(userId: string): Promise<void> {
 }
 
 /**
- * Origin for links in emails. AUTH_URL when set; otherwise the request's own
- * host, which on Vercel is the deployment's domain (same trust as Auth.js's
- * `trustHost`).
+ * Origin for links in emails. Never taken from request headers: a spoofed
+ * Host or X-Forwarded-Host would otherwise point confirmation and reset links
+ * at an attacker's site. Order: AUTH_URL, then the URL the Vercel platform
+ * sets for this deployment, then localhost in development. Fails closed in
+ * production when none is set.
  */
 export async function appOrigin(): Promise<string> {
-  const configured = env().AUTH_URL;
-  if (configured) return new URL(configured).origin;
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (env().NODE_ENV === "production" ? "https" : "http");
-  return `${proto}://${host}`;
+  const e = env();
+  if (e.AUTH_URL) return new URL(e.AUTH_URL).origin;
+  const vercelHost = e.VERCEL_ENV === "production" ? e.VERCEL_PROJECT_PRODUCTION_URL : e.VERCEL_URL;
+  if (vercelHost) return new URL(`https://${vercelHost}`).origin;
+  if (e.NODE_ENV === "production") throw new Error("AUTH_URL must be set to build email links");
+  return "http://localhost:3000";
 }

@@ -9,7 +9,7 @@ This covers everything from the first login to room archival, with the rules tha
 | Role | Who | Key powers |
 |---|---|---|
 | **Admin** | Creates the room (can also be a participant) | Configures room, locks roster, triggers phases, moderates public lines, handles dropouts. **Never sees the giver → receiver mapping or private messages.** |
-| **Participant** | Anyone who joins via link/QR | Fills wishlist, sees their receiver, drops gift, writes reveal card, guesses, views final reveal. |
+| **Participant** | Anyone who joins via link/QR | Sees their receiver, drops gift, writes reveal card, guesses, views final reveal. |
 | **System** | Scheduler + rules engine | Runs assignment, enforces phase gates, fires reminders and auto-reveal. |
 
 > Loophole closed: Admin cannot cheat by viewing assignments. If the admin plays, they are treated exactly like any participant for assignment data.
@@ -56,7 +56,6 @@ Participant:
 
 - Scans QR / opens link → logs in → lands in room
 - Sets display name
-- Fills **wishlist**: likes, dislikes, sizes, allergies, "please avoid", optional links. Visible later **only to their Santa**.
 - Can leave the room freely at this stage
 
 Admin sees: joined count vs expected, list of names, and can remove a wrong entry.
@@ -69,7 +68,7 @@ Rules:
 ### 3.3 LOCKED — Roster frozen
 
 - Admin clicks **Lock** → confirmation modal: "12 joined / 12 expected. Lock roster?"
-- After lock: no joins, no leaves. Wishlist still editable until gift drop starts.
+- After lock: no joins, no leaves.
 - Admin may **Re-open** only while the room is still in LOCKED (i.e., before assignment runs).
 - Admin clicks **Run Assignment**.
 
@@ -83,7 +82,7 @@ System runs a **derangement with constraints**:
 
 Each participant:
 
-- Sees "You are Secret Santa for **[Name]**" + their wishlist + budget + key dates
+- Sees "You are Secret Santa for **[Name]**" + budget + key dates
 - Receives an email: "Your match is ready — open the app to see." (Email does **not** contain the name, to prevent forwarding/leaks.)
 - Must tap **"I've seen my match"** (acknowledgement) — admin sees count of acknowledgements, not names.
 
@@ -158,8 +157,8 @@ Admin moderation:
 ### 3.9 ARCHIVED — Clean-up
 
 - Room becomes read-only after reveal.
-- Auto-archive after configurable N days (e.g., 30): private messages and wishlists are **deleted**; only the pairing list and public lines remain, or everything is deleted if the admin chooses.
-- Admin can export the public summary (pairs + public lines) — exports **never** include private messages or wishlists.
+- Auto-archive after configurable N days (e.g., 30): private messages are **deleted**; only the pairing list and public lines remain, or everything is deleted if the admin chooses.
+- Admin can export the public summary (pairs + public lines) — exports **never** include private messages.
 
 ---
 
@@ -214,12 +213,11 @@ Admin moderation:
 ### Participant
 
 1. Join / Set display name
-2. My Wishlist
-3. My Match — receiver name, their wishlist, budget, dates, printable tag, "Gift placed" button
-4. Reveal Card — public + private editors
-5. Collection — "Gift collected" / "Gift missing"
-6. Guess — 3-attempt picker
-7. Reveal Dashboard — pairs, public lines, my private message, leaderboard, thank-you
+2. My Match — receiver name, budget, dates, printable tag, "Gift placed" button
+3. Reveal Card — public + private editors
+4. Collection — "Gift collected" / "Gift missing"
+5. Guess — 3-attempt picker
+6. Reveal Dashboard — pairs, public lines, my private message, leaderboard, thank-you
 
 ---
 
@@ -230,7 +228,6 @@ Admin moderation:
 | **User** | id, email, name |
 | **Room** | id, code, admin_id, name, budget_min/max, join_deadline, drop_start, drop_end, collection_at, guess_open_at, reveal_at, location, status, admin_participates, scoring_enabled, archive_after_days |
 | **Participant** | id, room_id, user_id, display_name, status (active/withdrawn), acknowledged_at |
-| **Wishlist** | participant_id, likes, dislikes, sizes, allergies, avoid, links |
 | **Exclusion** | room_id, participant_a, participant_b |
 | **Assignment** | room_id, giver_id, receiver_id (encrypted), created_at, version |
 | **GiftStatus** | assignment_id, placed_at, collected_at, missing_flagged_at |

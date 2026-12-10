@@ -23,15 +23,28 @@ const ACTORS: Record<string, Actor> = {
 const ADMINS = ["admin", "coAdmin", "adminParticipant"];
 const ALL: RoomStatus[] = [...ROOM_STATUSES];
 
+const SEATED = ["participant", "adminParticipant"];
+const PRE_REVEAL: RoomStatus[] = ["DRAFT", "OPEN", "LOCKED", "ASSIGNED"];
+
 const EXPECTED: Record<Action, { actors: string[]; phases: RoomStatus[] }> = {
   "room.view": { actors: [...ADMINS, "participant"], phases: ALL },
   "room.manage": { actors: ADMINS, phases: ALL },
-  "room.update": { actors: ADMINS, phases: ["DRAFT"] },
+  "room.update": { actors: ADMINS, phases: PRE_REVEAL },
   "room.publish": { actors: ADMINS, phases: ["DRAFT"] },
   "room.share": { actors: ADMINS, phases: ["OPEN"] },
   "room.join": { actors: ["outsider", "left", "admin", "coAdmin"], phases: ["OPEN"] },
   "room.leave": { actors: ["participant", "adminParticipant"], phases: ["OPEN"] },
   "participant.remove": { actors: ADMINS, phases: ["OPEN"] },
+  "room.lock": { actors: ADMINS, phases: ["OPEN"] },
+  "room.assign": { actors: ADMINS, phases: ["LOCKED"] },
+  "room.reveal": { actors: ADMINS, phases: ["ASSIGNED"] },
+  "room.archive": { actors: ADMINS, phases: ["REVEALED"] },
+  "room.cancel": { actors: ADMINS, phases: PRE_REVEAL },
+  "match.view": { actors: SEATED, phases: ["ASSIGNED", "REVEALED", "ARCHIVED"] },
+  "match.acknowledge": { actors: SEATED, phases: ["ASSIGNED"] },
+  "gift.place": { actors: SEATED, phases: ["ASSIGNED"] },
+  "card.write": { actors: SEATED, phases: ["ASSIGNED"] },
+  "reveal.view": { actors: [...ADMINS, "participant"], phases: ["REVEALED", "ARCHIVED"] },
 };
 
 describe("policy.can matrix", () => {
@@ -48,6 +61,16 @@ describe("policy.can matrix", () => {
           expect(can(actor, action, { status }).ok).toBe(allowed);
         });
       }
+    }
+  }
+});
+
+describe("host never reads secrets through the host role (SPEC §1)", () => {
+  for (const action of ["match.view", "card.write", "match.acknowledge", "gift.place"] as const) {
+    for (const who of ["admin", "coAdmin"]) {
+      it(`${who} without a seat cannot ${action} in any phase`, () => {
+        for (const status of ROOM_STATUSES) expect(can(ACTORS[who], action, { status }).ok).toBe(false);
+      });
     }
   }
 });

@@ -36,6 +36,18 @@ export const ACTIONS = [
   "room.join",
   "room.leave",
   "participant.remove",
+  // Host steps (SPEC §3.1): one button each, one-way, in order.
+  "room.lock",
+  "room.assign",
+  "room.reveal",
+  "room.archive",
+  "room.cancel",
+  // Participant secrets: only ever the caller's own slice.
+  "match.view",
+  "match.acknowledge",
+  "gift.place",
+  "card.write",
+  "reveal.view",
 ] as const;
 
 export type Action = (typeof ACTIONS)[number];
@@ -45,23 +57,35 @@ const ANY: readonly RoomStatus[] = [
   "OPEN",
   "LOCKED",
   "ASSIGNED",
-  "GIFT_DROP",
-  "COLLECTION",
-  "GUESSING",
   "REVEALED",
   "ARCHIVED",
   "CANCELLED",
 ];
 
+const BEFORE_REVEAL: readonly RoomStatus[] = ["DRAFT", "OPEN", "LOCKED", "ASSIGNED"];
+const AFTER_DRAW: readonly RoomStatus[] = ["ASSIGNED", "REVEALED", "ARCHIVED"];
+
 const RULES: Record<Action, { roles: readonly Role[]; phases: readonly RoomStatus[] }> = {
   "room.view": { roles: ["admin", "participant"], phases: ANY },
   "room.manage": { roles: ["admin"], phases: ANY },
-  "room.update": { roles: ["admin"], phases: ["DRAFT"] },
+  "room.update": { roles: ["admin"], phases: BEFORE_REVEAL },
   "room.publish": { roles: ["admin"], phases: ["DRAFT"] },
   "room.share": { roles: ["admin"], phases: ["OPEN"] },
   "room.join": { roles: ["joiner"], phases: ["OPEN"] },
   "room.leave": { roles: ["participant"], phases: ["OPEN"] },
   "participant.remove": { roles: ["admin"], phases: ["OPEN"] },
+  "room.lock": { roles: ["admin"], phases: ["OPEN"] },
+  "room.assign": { roles: ["admin"], phases: ["LOCKED"] },
+  "room.reveal": { roles: ["admin"], phases: ["ASSIGNED"] },
+  "room.archive": { roles: ["admin"], phases: ["REVEALED"] },
+  "room.cancel": { roles: ["admin"], phases: BEFORE_REVEAL },
+  // Admin powers never widen what a seat can read (SPEC §1): these need a seat.
+  "match.view": { roles: ["participant"], phases: AFTER_DRAW },
+  "match.acknowledge": { roles: ["participant"], phases: ["ASSIGNED"] },
+  "gift.place": { roles: ["participant"], phases: ["ASSIGNED"] },
+  "card.write": { roles: ["participant"], phases: ["ASSIGNED"] },
+  // After the reveal everyone in the room, host included, sees the full list.
+  "reveal.view": { roles: ["admin", "participant"], phases: ["REVEALED", "ARCHIVED"] },
 };
 
 export type Decision =

@@ -1,100 +1,120 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowIcon, LogoMark } from "./graphics";
+import { LogoMark } from "./graphics";
 
-const pillBase =
-  "group relative inline-flex h-14 w-full items-center justify-between gap-4 rounded-full pl-7 pr-2 text-[15px] font-medium tracking-tight transition-[transform,background-color,box-shadow] duration-500 ease-spring active:scale-[0.97] sm:w-auto";
+/* ---------- Buttons ---------- */
 
-export const pillPrimary = `${pillBase} bg-gradient-to-b from-[#ff4d6a] to-[#c8102e] text-white shadow-[0_10px_40px_-10px_rgba(255,59,92,0.8),inset_0_1px_0_rgba(255,255,255,0.35)] hover:shadow-[0_18px_60px_-12px_rgba(255,59,92,1),inset_0_1px_0_rgba(255,255,255,0.35)]`;
+const buttonBase =
+  "magnetic inline-flex h-11 w-full items-center justify-center gap-2 rounded-full px-5 text-[15px] font-medium tracking-[-0.01em] transition-[background-color,box-shadow,transform,scale,opacity] duration-200 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 sm:w-auto";
 
-export const pillGhost = `${pillBase} bg-white/6 text-foreground shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/10`;
+export const buttonPrimary = `${buttonBase} bg-foreground text-background hover:bg-white`;
 
-/** The trailing "button-in-button" icon well. */
-export function IconWell({ children, tone = "light" }: { children?: ReactNode; tone?: "light" | "dark" }) {
-  return (
-    <span
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform duration-500 ease-spring group-hover:translate-x-0.5 group-hover:-translate-y-px group-hover:scale-105 ${
-        tone === "light" ? "bg-white/20" : "bg-white/10"
-      }`}
-    >
-      {children ?? <ArrowIcon />}
-    </span>
-  );
-}
+export const buttonSecondary = `${buttonBase} bg-surface text-foreground shadow-[inset_0_0_0_1px_var(--line)] hover:bg-white/[0.06] hover:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)]`;
 
-export function PillLink({
+/** Small secondary action, e.g. inside a card row. */
+export const buttonSmall =
+  "inline-flex h-9 shrink-0 items-center justify-center rounded-full bg-white/[0.07] px-4 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-white/[0.11] active:scale-[0.98]";
+
+/** Quiet text-only action in nav bars and card footers. */
+export const textAction =
+  "rounded-full px-3 py-1.5 text-sm text-muted transition-colors duration-200 hover:bg-white/[0.06] hover:text-foreground";
+
+export const linkClass = "font-medium text-accent underline-offset-4 transition-colors hover:underline";
+
+export function ButtonLink({
   href,
   children,
   variant = "primary",
 }: {
   href: string;
   children: ReactNode;
-  variant?: "primary" | "ghost";
+  variant?: "primary" | "secondary";
 }) {
   return (
-    <Link href={href} className={variant === "primary" ? pillPrimary : pillGhost}>
-      <span>{children}</span>
-      <IconWell tone={variant === "primary" ? "light" : "dark"} />
+    <Link href={href} className={variant === "primary" ? buttonPrimary : buttonSecondary}>
+      {children}
     </Link>
   );
 }
 
+/* ---------- Type ---------- */
+
+/** Small coloured kicker above a headline. */
 export function Eyebrow({ children }: { children: ReactNode }) {
+  return <p className="text-sm font-semibold tracking-[-0.005em] text-accent">{children}</p>;
+}
+
+/** Field-group label inside a card. */
+export function Label({ children }: { children: ReactNode }) {
+  return <span className="text-[13px] font-medium text-muted">{children}</span>;
+}
+
+/* ---------- Surfaces ---------- */
+
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.22em] text-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
-      <span className="relative flex h-1.5 w-1.5">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-pine opacity-70" />
-        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-pine" />
-      </span>
+    <div
+      className={`spotlight reveal rounded-[22px] bg-surface shadow-[0_0_0_1px_var(--line),0_24px_60px_-30px_rgb(0_0_0/0.6)] ${className}`}
+    >
       {children}
-    </span>
+    </div>
   );
 }
 
-/** Glass double-bezel card. */
-export function Bezel({
+/* ---------- Page chrome ---------- */
+
+/** Sticky translucent top bar, as on most Apple pages. */
+export function SiteNav({ children }: { children?: ReactNode }) {
+  return (
+    <header className="sticky top-0 z-30 border-b border-line bg-background/80 backdrop-blur-xl backdrop-saturate-150">
+      <nav className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-6 px-5 sm:px-6">
+        <Link href="/" className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]">
+          <LogoMark className="h-6 w-6" />
+          Secret Santa
+        </Link>
+        <div className="flex items-center gap-1">{children}</div>
+      </nav>
+    </header>
+  );
+}
+
+export function NavLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className={textAction}>
+      {children}
+    </Link>
+  );
+}
+
+/** Standard content column with a page heading. */
+export function Page({
+  eyebrow,
+  title,
+  description,
+  width = "default",
   children,
-  className = "",
-  coreClassName = "",
 }: {
+  eyebrow?: ReactNode;
+  title: ReactNode;
+  description?: ReactNode;
+  width?: "narrow" | "default";
   children: ReactNode;
-  className?: string;
-  coreClassName?: string;
 }) {
   return (
-    <div className={`bezel spotlight ${className}`}>
-      <div className={`bezel-core relative h-full ${coreClassName}`}>{children}</div>
-    </div>
-  );
-}
-
-/** Floating glass "island" nav. */
-export function IslandNav({ children }: { children?: ReactNode }) {
-  return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-30 flex justify-center px-4 pt-4 sm:pt-6">
-      <nav className="rise pointer-events-auto flex w-full max-w-3xl items-center justify-between gap-6 rounded-full bg-[#0c0d14]/60 py-2 pl-4 pr-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08),0_20px_50px_-20px_rgba(0,0,0,0.9)] backdrop-blur-2xl">
-        <Link href="/" className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
-          <LogoMark className="h-6 w-6" />
-          <span>
-            Secret <span className="font-display text-[19px] font-normal italic">Santa</span>
-          </span>
-        </Link>
-        <div className="flex items-center gap-2">{children}</div>
-      </nav>
-    </div>
-  );
-}
-
-export function Backdrop() {
-  return (
-    <>
-      <div className="aurora" aria-hidden>
-        <span />
-        <span />
-        <span />
-      </div>
-      <div className="vignette" aria-hidden />
-      <div className="grain" aria-hidden />
-    </>
+    <main
+      id="main"
+      className={`mx-auto flex w-full flex-1 flex-col gap-8 px-5 pb-24 pt-12 sm:px-6 sm:pt-16 ${
+        width === "narrow" ? "max-w-md" : "max-w-3xl"
+      }`}
+    >
+      <header className="rise flex flex-col gap-3">
+        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+        <h1 className="break-words text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">
+          {title}
+        </h1>
+        {description && <div className="max-w-xl text-[17px] leading-relaxed text-muted">{description}</div>}
+      </header>
+      {children}
+    </main>
   );
 }

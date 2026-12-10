@@ -16,12 +16,18 @@ Each milestone ends with a demoable, deployed slice. Domain logic is written tes
 - `domain/lifecycle.ts` with full transition table + tests
 - `domain/policy.ts` + authz matrix test harness
 - Create-room wizard, validation, room code / join link / QR
-- Join by link, QR, code; display names; wishlist (encrypted); leave / remove
+- Join by link, QR, code; display names; leave / remove
 - Lock / reopen; admin dashboard counts; audit log view
 - Cron tick + lazy transitions (auto-lock at join deadline)
 - Email outbox + templates (locked, below minimum)
 - **Done when:** 5 people join from phones and the room auto-locks at the deadline.
-- **Status (2026-12-10):** done — lifecycle table, policy matrix, create/edit draft, publish, share (link, QR, code, share sheet, WhatsApp/email/SMS, poster), join by link/QR/code, display names, leave/remove, My rooms. Not yet — wishlist, lock/reopen, dashboard counts beyond joined, audit log view, cron tick/auto-lock, email outbox.
+- **Status (2026-12-10):** done — lifecycle table, policy matrix, create/edit draft, publish, share (link, QR, code, share sheet, WhatsApp/email/SMS, poster), join by link/QR/code, display names, leave/remove, My rooms. Not yet — lock/reopen, dashboard counts beyond joined, audit log view, cron tick/auto-lock, email outbox.
+
+## Host-driven flow (2026-12-10)
+
+Replaced the deadline-driven timeline with host buttons: Open → Freeze → Draw names → Reveal → Close, each one-way and confirmed, plus Cancel. Dropped the dates, time zone, expected count, email-domain limit, ring mode, scoring and archive settings, and the gift-drop, collection and guessing phases. Built the encrypted draw (room keys, AES-GCM, blind index), "I've seen my match", "I've placed the gift", the two-field reveal card (public description, private message, unlocked after the gift is placed), per-person seen/placed status for the host, and the reveal. See SPEC §3–4. Migration `0003_host_driven_flow`; two-field cards and gift placement in `20261210044904_gift_placed_and_card_fields`.
+
+Still open from the milestones below: emails for phase changes, exclusions, withdrawal/late joiners, audit log view, account export/deletion.
 
 ## M2 — Assignment (LOCKED → ASSIGNED)
 

@@ -34,3 +34,6 @@ Thumbs.db
 
 # playwright mcp scratch
 /.playwright-mcp/
+
+.vercel
+.env*

@@ -120,7 +120,7 @@ Two people with similar names, or a gift picked up by mistake.
 
 ### D2 [Major] Wishlist changes after the Santa has shopped
 
-**v2:** When a receiver edits their wishlist during ASSIGNED, their Santa gets an in-app "Your receiver updated their wishlist" notice. Wishlists freeze at GIFT_DROP as in v1.
+**Dropped (2026-12-10):** Wishlists are no longer part of the product, so there is nothing to edit or freeze.
 
 ### D3 [Minor] Guessing for receivers whose Santa withdrew after drop
 

@@ -1,39 +1,16 @@
 "use client";
 
 import { useActionState } from "react";
-import { joinByCodeAction, joinRoomAction, publishRoomAction, type FormState } from "@/app/rooms/actions";
+import { joinByCodeAction, joinRoomAction, type FormState } from "@/app/rooms/actions";
 import { ROOM_LIMITS } from "@/domain/room-rules";
 import { SubmitButton } from "./submit-button";
 import { Notice, inputClass } from "./room-ui";
-
-export function PublishForm({ roomId, roomCode }: { roomId: string; roomCode: string }) {
-  const [state, action] = useActionState<FormState, FormData>(publishRoomAction, {});
-  return (
-    <form action={action} className="flex flex-col gap-4">
-      <input type="hidden" name="roomId" value={roomId} />
-      <input type="hidden" name="roomCode" value={roomCode} />
-      {state.message && (
-        <Notice tone="error">
-          <p>{state.message}</p>
-          {state.errors && (
-            <ul className="mt-2 list-disc pl-5">
-              {Object.entries(state.errors).map(([f, m]) => (
-                <li key={f}>{m}</li>
-              ))}
-            </ul>
-          )}
-        </Notice>
-      )}
-      <SubmitButton pendingLabel="Opening…">Open room for joining</SubmitButton>
-    </form>
-  );
-}
 
 export function JoinForm({ token, suggestedName }: { token: string; suggestedName: string }) {
   const [state, action] = useActionState<FormState, FormData>(joinRoomAction, {});
   const error = state.errors?.displayName;
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="token" value={token} />
       {state.message && <Notice tone="error">{state.message}</Notice>}
       <label htmlFor="displayName" className="text-sm font-medium">
@@ -51,11 +28,11 @@ export function JoinForm({ token, suggestedName }: { token: string; suggestedNam
         className={inputClass}
       />
       {error ? (
-        <p id="displayName-error" className="text-sm text-[#ff8a9e]">
+        <p id="displayName-error" className="text-[13px] text-accent">
           {error}
         </p>
       ) : (
-        <p id="displayName-hint" className="text-xs text-muted">
+        <p id="displayName-hint" className="text-[13px] text-muted">
           This is what your Santa and the organizer will see. Make it easy to recognise.
         </p>
       )}
@@ -87,10 +64,10 @@ export function JoinCodeForm({ compact = false }: { compact?: boolean }) {
           required
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "code-error" : undefined}
-          className={`${inputClass} font-mono uppercase tracking-[0.2em]`}
+          className={`${inputClass} font-mono uppercase tracking-[0.16em]`}
         />
         {error && (
-          <p id="code-error" className="text-sm text-[#ff8a9e]">
+          <p id="code-error" className="text-[13px] text-accent">
             {error}
           </p>
         )}

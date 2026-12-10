@@ -19,7 +19,7 @@ describe("logger redaction", () => {
     logger.info(
       {
         receiverId: "r-123",
-        room: { id: "room-1", wishlist: { likes: "socks" } },
+        room: { id: "room-1", card: { messageEnc: "socks" } },
         assignment: { giver: { receiver_enc: "abc" } },
         token: "t",
       },
