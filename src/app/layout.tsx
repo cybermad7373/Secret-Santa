@@ -1,8 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
-import { Backdrop } from "@/components/ui";
-import { PointerFx } from "@/components/fx/pointer-fx";
-import { Snowfall } from "@/components/fx/snowfall";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -23,13 +20,13 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "Secret Santa — Gift Exchange for Friends",
+  title: "Secret Santa",
   description:
-    "Skip the folded paper chits and group-chat spoilers. Draw names, share wishlists, and keep the secret until reveal night.",
+    "A simple, private Secret Santa gift exchange for friends. Draw names, share wishlists, and reveal together.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0c0908",
+  themeColor: "#0a0a0b",
   colorScheme: "dark",
 };
 
@@ -39,12 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
-      <body className="relative flex min-h-full flex-col overflow-x-clip bg-background text-foreground">
-        <Backdrop />
-        <Snowfall />
-        <PointerFx />
-        <div className="relative z-10 flex flex-1 flex-col">{children}</div>
-      </body>
+      <body className="flex min-h-full flex-col bg-background text-foreground">{children}</body>
     </html>
   );
 }

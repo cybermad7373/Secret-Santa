@@ -5,7 +5,6 @@ import { useFormStatus } from "react-dom";
 import { ArrowIcon } from "./graphics";
 import { pillGhost, pillLight, pillPrimary } from "./ui";
 
-/** Form submit pill with crisp pending state; disables itself while the server action runs. */
 export function SubmitButton({
   children,
   pendingLabel,
@@ -31,7 +30,7 @@ export function SubmitButton({
       type="submit"
       disabled={pending}
       aria-busy={pending}
-      className={`${base} ${full ? "w-full sm:w-full" : ""} cursor-pointer disabled:cursor-progress disabled:opacity-75`}
+      className={`${base} ${full ? "w-full sm:w-full" : ""} cursor-pointer disabled:cursor-progress disabled:opacity-70`}
     >
       {pending ? (
         <span className={`h-4 w-4 animate-spin rounded-full border-[1.75px] ${spinnerBorder}`} />
@@ -39,9 +38,7 @@ export function SubmitButton({
         icon
       )}
       <span>{pending ? (pendingLabel ?? "Working…") : children}</span>
-      {!pending && showArrow && (
-        <ArrowIcon className="h-4 w-4 transition-transform duration-300 ease-spring group-hover:translate-x-0.5" />
-      )}
+      {!pending && showArrow && <ArrowIcon className="h-4 w-4" />}
     </button>
   );
 }
