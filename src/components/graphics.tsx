@@ -435,7 +435,16 @@ export function EnvelopeHero({ className = "" }: IconProps) {
       <ellipse cx="110" cy="148" rx="74" ry="7" fill="#000" opacity="0.55" />
 
       {/* Envelope back */}
-      <rect x="24" y="48" width="172" height="94" rx="14" fill="url(#eh-env)" stroke="url(#eh-rim)" strokeWidth="1" />
+      <rect
+        x="24"
+        y="48"
+        width="172"
+        height="94"
+        rx="14"
+        fill="url(#eh-env)"
+        stroke="url(#eh-rim)"
+        strokeWidth="1"
+      />
 
       {/* Rising letter */}
       <g className="rise" style={{ ["--d" as string]: "220ms" }}>
@@ -516,15 +525,7 @@ export function EmptyRoomsArt({ className = "w-56" }: IconProps) {
       </g>
 
       {/* Front centerpiece card */}
-      <rect
-        x="62"
-        y="24"
-        width="116"
-        height="82"
-        rx="14"
-        fill="#11121b"
-        stroke="rgba(255,255,255,0.14)"
-      />
+      <rect x="62" y="24" width="116" height="82" rx="14" fill="#11121b" stroke="rgba(255,255,255,0.14)" />
       <rect x="78" y="40" width="52" height="5" rx="2.5" fill="rgba(255,255,255,0.22)" />
       <rect x="78" y="52" width="84" height="4" rx="2" fill="rgba(255,255,255,0.08)" />
       <rect x="78" y="80" width="42" height="10" rx="5" fill="rgba(255,255,255,0.06)" />
@@ -532,13 +533,7 @@ export function EmptyRoomsArt({ className = "w-56" }: IconProps) {
       {/* Wax seal */}
       <circle cx="152" cy="79" r="14" fill="url(#er-seal)" />
       <circle cx="152" cy="79" r="10.5" fill="none" stroke="rgba(246,223,167,0.45)" strokeWidth="1" />
-      <path
-        d="M148 79h8M152 75v8"
-        stroke="#fff6e0"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        opacity="0.9"
-      />
+      <path d="M148 79h8M152 75v8" stroke="#fff6e0" strokeWidth="1.5" strokeLinecap="round" opacity="0.9" />
     </svg>
   );
 }

@@ -56,8 +56,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             className="rise text-4xl font-semibold leading-[0.98] tracking-[-0.04em] sm:text-[2.75rem]"
             style={{ ["--d" as string]: "120ms" }}
           >
-            Jump into your{" "}
-            <span className="font-display font-normal italic text-festive">circle</span>
+            Jump into your <span className="font-display font-normal italic text-festive">circle</span>
           </h1>
           <p className="rise max-w-xs text-sm text-muted" style={{ ["--d" as string]: "160ms" }}>
             Sign in to check your rooms, update your wishlist, or peek at your match.

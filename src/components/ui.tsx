@@ -123,45 +123,49 @@ export function IslandNav({
   );
 }
 
-/** Subtle warm string lights draped across the very top edge. */
+/**
+ * Perfectly aligned warm fairy lights across the top edge.
+ * Each bulb renders inside a gentle repeating flex arch so sockets always stay exact
+ * on mobile, laptop, and ultrawide monitors.
+ */
 function FairyLights() {
   const bulbs = [
-    { x: 4, y: 12, c: "#fae0a8", d: "0ms" },
-    { x: 11, y: 20, c: "#f43f5e", d: "500ms" },
-    { x: 19, y: 24, c: "#fae0a8", d: "1100ms" },
-    { x: 28, y: 22, c: "#34d399", d: "1600ms" },
-    { x: 37, y: 17, c: "#fae0a8", d: "2100ms" },
-    { x: 46, y: 13, c: "#f0c472", d: "800ms" },
-    { x: 55, y: 13, c: "#f43f5e", d: "1400ms" },
-    { x: 64, y: 17, c: "#fae0a8", d: "300ms" },
-    { x: 73, y: 22, c: "#34d399", d: "1900ms" },
-    { x: 82, y: 24, c: "#fae0a8", d: "650ms" },
-    { x: 90, y: 19, c: "#f43f5e", d: "1250ms" },
-    { x: 96, y: 12, c: "#f0c472", d: "2400ms" },
+    { c: "#fae0a8", drop: 6, d: "0ms" },
+    { c: "#f43f5e", drop: 14, d: "500ms" },
+    { c: "#fae0a8", drop: 18, d: "1100ms" },
+    { c: "#34d399", drop: 14, d: "1600ms" },
+    { c: "#f0c472", drop: 6, d: "800ms" },
+    { c: "#f43f5e", drop: 12, d: "1400ms" },
+    { c: "#fae0a8", drop: 18, d: "300ms" },
+    { c: "#34d399", drop: 13, d: "1900ms" },
+    { c: "#f0c472", drop: 6, d: "2400ms" },
+    { c: "#f43f5e", drop: 14, d: "650ms" },
+    { c: "#fae0a8", drop: 18, d: "1250ms" },
+    { c: "#34d399", drop: 12, d: "2100ms" },
   ];
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[3] h-14 opacity-70">
-      <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="h-full w-full">
-        <path
-          d="M0 8 Q 20 30, 50 12 T 100 8"
-          fill="none"
-          stroke="rgba(255,240,210,0.14)"
-          strokeWidth="0.25"
-        />
-      </svg>
+    <div
+      aria-hidden
+      className="pointer-events-none fixed inset-x-0 top-0 z-[3] flex justify-around px-2 opacity-75"
+    >
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#fff0dc]/15 to-transparent" />
       {bulbs.map((b, i) => (
-        <span
+        <div
           key={i}
-          className="fairy-bulb absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
-          style={{
-            left: `${b.x}%`,
-            top: `${b.y * 1.4}px`,
-            backgroundColor: b.c,
-            boxShadow: `0 0 10px 2px ${b.c}`,
-            ["--d" as string]: b.d,
-          }}
-        />
+          className={`flex flex-col items-center ${i >= 6 && i % 2 === 1 ? "hidden sm:flex" : ""}`}
+        >
+          <span className="w-px bg-[#fff0dc]/16" style={{ height: `${b.drop}px` }} />
+          <span className="h-1 w-1.5 rounded-t-[2px] bg-[#2a201b]" />
+          <span
+            className="fairy-bulb h-1.5 w-1.5 rounded-full"
+            style={{
+              backgroundColor: b.c,
+              boxShadow: `0 0 10px 2px ${b.c}`,
+              ["--d" as string]: b.d,
+            }}
+          />
+        </div>
       ))}
     </div>
   );

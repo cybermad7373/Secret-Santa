@@ -2,6 +2,7 @@ import Link from "next/link";
 import { auth, signOut, ssoProviders } from "@/server/auth";
 import { signInWithSso } from "@/app/login/actions";
 import { DemoCodeChip } from "@/components/demo-code-chip";
+import { GuessDemo } from "@/components/guess-demo";
 import { Magnetic } from "@/components/fx/magnetic";
 import { Reveal } from "@/components/fx/reveal";
 import { Tilt } from "@/components/fx/tilt";
@@ -159,13 +160,22 @@ export default async function HomePage() {
           </p>
         </header>
 
-        <div
-          className="rise grid grid-cols-1 gap-3 sm:grid-cols-3"
-          style={{ ["--d" as string]: "160ms" }}
-        >
+        <div className="rise grid grid-cols-1 gap-3 sm:grid-cols-3" style={{ ["--d" as string]: "160ms" }}>
           {[
-            { label: "Circles joined", value: "0", meta: "Waiting on an invite", icon: GiftIcon, tone: "text-foreground" },
-            { label: "Next gift night", value: "—", meta: "No reveal scheduled", icon: CalendarIcon, tone: "text-muted" },
+            {
+              label: "Circles joined",
+              value: "0",
+              meta: "Waiting on an invite",
+              icon: GiftIcon,
+              tone: "text-foreground",
+            },
+            {
+              label: "Next gift night",
+              value: "—",
+              meta: "No reveal scheduled",
+              icon: CalendarIcon,
+              tone: "text-muted",
+            },
             {
               label: "Secrets safe",
               value: "Locked",
@@ -176,7 +186,10 @@ export default async function HomePage() {
           ].map((item) => {
             const Icon = item.icon;
             return (
-              <div key={item.label} className="surface-card flex items-center justify-between gap-4 px-5 py-4">
+              <div
+                key={item.label}
+                className="surface-card flex items-center justify-between gap-4 px-5 py-4"
+              >
                 <div>
                   <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-subtle">
                     {item.label}
@@ -207,14 +220,18 @@ export default async function HomePage() {
             <div className="flex max-w-md flex-col gap-2.5">
               <h2 className="text-2xl font-medium tracking-[-0.025em]">No friend circles yet</h2>
               <p className="text-sm leading-relaxed text-muted sm:text-[15px]">
-                Grab an invite link or scan the QR code from your group chat — your room, wishlist, and
-                secret match will appear right here.
+                Grab an invite link or scan the QR code from your group chat — your room, wishlist, and secret
+                match will appear right here.
               </p>
             </div>
 
             <div className="grid w-full max-w-2xl grid-cols-1 gap-3 pt-4 text-left sm:grid-cols-3">
               {[
-                { step: "01", title: "Tap your invite", body: "Open the link your friend drops in the chat." },
+                {
+                  step: "01",
+                  title: "Tap your invite",
+                  body: "Open the link your friend drops in the chat.",
+                },
                 { step: "02", title: "Add your hints", body: "Snacks, sizes, links, and ‘no thanks’ notes." },
                 { step: "03", title: "Pull your name", body: "See who you got when the draw opens." },
               ].map((s) => (
@@ -260,8 +277,8 @@ function Landing({ google }: { google: boolean }) {
               className="rise text-[clamp(2.9rem,7.2vw,5.75rem)] font-semibold leading-[0.94] tracking-[-0.045em] text-foreground"
               style={{ ["--d" as string]: "80ms" }}
             >
-              Same group chat.{" "}
-              <span className="font-display font-normal italic text-festive">Brand new</span> secrets.
+              Same group chat. <span className="font-display font-normal italic text-festive">Brand new</span>{" "}
+              secrets.
             </h1>
 
             <p
@@ -269,8 +286,8 @@ function Landing({ google }: { google: boolean }) {
               style={{ ["--d" as string]: "160ms" }}
             >
               Skip the folded paper chits and the one friend who gets stuck knowing everyone&apos;s match.
-              Draw names in seconds, share wishlists your friends will actually love, and laugh your way
-              to reveal night.
+              Draw names in seconds, share wishlists your friends will actually love, and laugh your way to
+              reveal night.
             </p>
 
             <div
@@ -324,9 +341,7 @@ function Landing({ google }: { google: boolean }) {
                       {item.tag}
                     </span>
                     <div>
-                      <h2 className="text-lg font-medium tracking-[-0.02em] text-foreground">
-                        {item.title}
-                      </h2>
+                      <h2 className="text-lg font-medium tracking-[-0.02em] text-foreground">{item.title}</h2>
                       <p className="mt-2 text-sm leading-relaxed text-muted">{item.body}</p>
                     </div>
                   </div>
@@ -337,14 +352,16 @@ function Landing({ google }: { google: boolean }) {
         </section>
 
         {/* How we play */}
-        <section id="how-we-play" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-24 sm:px-6 md:py-28">
+        <section
+          id="how-we-play"
+          className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-24 sm:px-6 md:py-28"
+        >
           <Reveal className="mb-12 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-gold">How we play</p>
               <h2 className="mt-2.5 text-3xl font-semibold leading-[1.04] tracking-[-0.04em] sm:text-5xl">
-                Four steps to the{" "}
-                <span className="font-display font-normal italic text-festive">best</span> night of
-                December.
+                Four steps to the <span className="font-display font-normal italic text-festive">best</span>{" "}
+                night of December.
               </h2>
             </div>
             <p className="max-w-sm text-sm leading-relaxed text-muted">
@@ -379,7 +396,10 @@ function Landing({ google }: { google: boolean }) {
         </section>
 
         {/* Bento showcase */}
-        <section id="why-its-fun" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pb-24 sm:px-6 md:pb-32">
+        <section
+          id="why-its-fun"
+          className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pb-24 sm:px-6 md:pb-32"
+        >
           <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
             {/* Large Friend Circle Card */}
             <Reveal className="md:col-span-7 md:row-span-2">
@@ -424,8 +444,8 @@ function Landing({ google }: { google: boolean }) {
                     The friend planning it gets to be surprised too.
                   </h3>
                   <p className="max-w-md text-sm leading-relaxed text-muted sm:text-[15px]">
-                    No awkward spreadsheets. No sacrificing your own surprise just to run the draw. You
-                    see who joined and who&apos;s ready — never who got whom.
+                    No awkward spreadsheets. No sacrificing your own surprise just to run the draw. You see
+                    who joined and who&apos;s ready — never who got whom.
                   </p>
                 </div>
               </Bezel>
@@ -448,8 +468,8 @@ function Landing({ google }: { google: boolean }) {
                   </div>
                 </div>
                 <p className="text-sm leading-relaxed text-muted">
-                  Toss the link in WhatsApp, flash the QR at dinner, or send a short code anyone can type
-                  on their phone.
+                  Toss the link in WhatsApp, flash the QR at dinner, or send a short code anyone can type on
+                  their phone.
                 </p>
                 <div className="flex items-center justify-between gap-3 pt-1">
                   <DemoCodeChip code="HOLLY-8R" />
@@ -469,8 +489,8 @@ function Landing({ google }: { google: boolean }) {
                     Actually buy what they want.
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted">
-                    Add go-to snacks, sizes, allergies, dream links, and honest &ldquo;please no
-                    more mugs&rdquo; notes.
+                    Add go-to snacks, sizes, allergies, dream links, and honest &ldquo;please no more
+                    mugs&rdquo; notes.
                   </p>
                 </div>
 
@@ -504,25 +524,14 @@ function Landing({ google }: { google: boolean }) {
                     Guess your Santa before the wrapping hits the floor.
                   </h3>
                   <p className="max-w-md text-sm leading-relaxed text-muted sm:text-[15px]">
-                    After everyone drops their gift, lock in your guesses, see who actually knows your
-                    vibe, and reveal every pairing together.
+                    After everyone drops their gift, lock in your guesses, see who actually knows your vibe,
+                    and reveal every pairing together.
                   </p>
                 </div>
 
-                {/* Tactile paper clue note */}
+                {/* Interactive clue-guessing game */}
                 <div className="flex justify-center lg:col-span-6 lg:justify-end">
-                  <div className="paper-tag w-full max-w-sm rotate-[-1.5deg] rounded-2xl p-5 transition-transform duration-300 ease-spring hover:rotate-0">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8a6a4b]">
-                      A clue from your Santa
-                    </p>
-                    <p className="mt-2 font-display text-2xl italic leading-snug text-[#221510]">
-                      &ldquo;I definitely know your go-to late-night takeout order.&rdquo;
-                    </p>
-                    <div className="mt-4 flex items-center justify-between border-t border-[#2a1d17]/10 pt-3 text-[11px] font-medium text-[#7a5d47]">
-                      <span>Guessing closes Friday · 8 PM</span>
-                      <span className="text-[#a61533]">3 guesses left</span>
-                    </div>
-                  </div>
+                  <GuessDemo />
                 </div>
               </Bezel>
             </Reveal>
@@ -605,8 +614,8 @@ function Landing({ google }: { google: boolean }) {
                 <span className="font-display font-normal italic text-festive">waiting.</span>
               </h2>
               <p className="relative max-w-md text-sm leading-relaxed text-muted sm:text-base">
-                Start your circle in under a minute, send the link, and keep the surprise alive until
-                reveal night.
+                Start your circle in under a minute, send the link, and keep the surprise alive until reveal
+                night.
               </p>
               <div className="relative flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
                 <Magnetic>

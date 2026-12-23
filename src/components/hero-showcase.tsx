@@ -89,11 +89,15 @@ const FRIENDS: Friend[] = [
 function SantaHatSvg({ className = "h-8 w-8" }: { className?: string }) {
   return (
     <svg viewBox="0 0 40 40" className={className} aria-hidden>
+      <path d="M8 25 C10 11, 22 6, 30 14 C33 17, 34 21, 32 24 Z" fill="#d62848" />
       <path
-        d="M8 25 C10 11, 22 6, 30 14 C33 17, 34 21, 32 24 Z"
-        fill="#d62848"
+        d="M11 23 C14 14, 21 11, 26 15"
+        fill="none"
+        stroke="#ff8fa3"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        opacity="0.55"
       />
-      <path d="M11 23 C14 14, 21 11, 26 15" fill="none" stroke="#ff8fa3" strokeWidth="1.5" strokeLinecap="round" opacity="0.55" />
       <rect x="6" y="23" width="24" height="6.5" rx="3.25" fill="#f8f2e7" />
       <circle cx="33" cy="23" r="4.2" fill="#f8f2e7" />
     </svg>
@@ -201,7 +205,7 @@ export function HeroShowcase() {
           </div>
 
           {tab === "draw" ? (
-            <div className="flex flex-col gap-4">
+            <div className="flex min-h-[378px] flex-col justify-between gap-4">
               {/* Friend circle selector strip */}
               <div className="grid grid-cols-6 gap-2 py-0.5">
                 {FRIENDS.map((f, idx) => {
@@ -246,6 +250,7 @@ export function HeroShowcase() {
               {picked && (
                 <div
                   key={revealKey}
+                  aria-live="polite"
                   className={`paper-tag relative overflow-hidden rounded-2xl p-5 transition-opacity duration-200 ${
                     drawing ? "opacity-65" : "tag-pop opacity-100"
                   }`}
@@ -301,7 +306,9 @@ export function HeroShowcase() {
                 disabled={drawing}
                 className="group seal-sheen flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#f75c74] via-[#d62848] to-[#a61533] text-[13.5px] font-medium text-white shadow-[0_12px_28px_-10px_rgba(214,40,72,0.75),inset_0_1px_0_rgba(255,255,255,0.34)] transition-all duration-300 ease-spring hover:-translate-y-px hover:shadow-[0_16px_36px_-10px_rgba(244,63,94,0.88)] active:scale-[0.985] disabled:cursor-wait disabled:opacity-85"
               >
-                <ShuffleIcon className={`h-4 w-4 ${drawing ? "animate-spin" : "transition-transform group-hover:rotate-12"}`} />
+                <ShuffleIcon
+                  className={`h-4 w-4 ${drawing ? "animate-spin" : "transition-transform group-hover:rotate-12"}`}
+                />
                 {drawing ? "Mixing the names…" : "Pull another friend"}
               </button>
 
@@ -317,7 +324,7 @@ export function HeroShowcase() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className="flex min-h-[378px] flex-col justify-between gap-4">
               {/* Warm host stats */}
               <div className="grid grid-cols-3 gap-2.5">
                 {[
@@ -332,9 +339,7 @@ export function HeroShowcase() {
                     <p className={`font-mono text-lg font-semibold tabular-nums ${stat.accent}`}>
                       {stat.value}
                     </p>
-                    <p className="mt-0.5 text-[10px] uppercase tracking-[0.14em] text-subtle">
-                      {stat.label}
-                    </p>
+                    <p className="mt-0.5 text-[10px] uppercase tracking-[0.14em] text-subtle">{stat.label}</p>
                   </div>
                 ))}
               </div>
@@ -357,8 +362,7 @@ export function HeroShowcase() {
                         <span className="font-medium text-foreground/90">{f.short}</span>
                       </div>
                       <span className="flex items-center gap-1 font-mono text-[11px] text-subtle">
-                        <EyeOffIcon className="h-3 w-3" />
-                        → secret
+                        <EyeOffIcon className="h-3 w-3" />→ secret
                       </span>
                       {ready ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-pine/14 px-2 py-0.5 text-[10px] font-medium text-pine">
