@@ -3,10 +3,9 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
- * Pulls its child toward the mouse while hovered (desktop only), then springs back.
- * On touch devices it renders the child untouched.
+ * Subtle magnetic pull on fine-pointer desktop devices for primary CTAs.
  */
-export function Magnetic({ children, strength = 0.3 }: { children: ReactNode; strength?: number }) {
+export function Magnetic({ children, strength = 0.18 }: { children: ReactNode; strength?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -19,11 +18,11 @@ export function Magnetic({ children, strength = 0.3 }: { children: ReactNode; st
       const r = el.getBoundingClientRect();
       const x = (e.clientX - (r.left + r.width / 2)) * strength;
       const y = (e.clientY - (r.top + r.height / 2)) * strength;
-      el.style.transition = "transform 0.2s cubic-bezier(0.32,0.72,0,1)";
-      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      el.style.transition = "transform 0.18s cubic-bezier(0.22,1,0.36,1)";
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
     };
     const onLeave = () => {
-      el.style.transition = "transform 0.9s cubic-bezier(0.16,1,0.3,1)";
+      el.style.transition = "transform 0.7s cubic-bezier(0.16,1,0.3,1)";
       el.style.transform = "translate3d(0,0,0)";
     };
     el.addEventListener("pointermove", onMove);

@@ -2,24 +2,21 @@
 
 import { useEffect, useRef } from "react";
 
-type Flake = { x: number; y: number; r: number; vx: number; vy: number; a: number; phase: number };
-type Spark = {
+type Flake = {
   x: number;
   y: number;
+  r: number;
   vx: number;
   vy: number;
-  life: number;
-  max: number;
-  hue: number;
-  size: number;
+  a: number;
+  phase: number;
+  depth: number;
+  tint: "white" | "gold";
 };
 
-const SPARK_COLORS = ["255,59,92", "245,199,107", "45,212,160", "255,255,255"];
-
 /**
- * Full-screen canvas: drifting snow that parts around the mouse on desktop,
- * and bursts of festive sparks where a finger taps on touch screens.
- * Purely decorative: aria-hidden, pointer-events none, pauses when hidden.
+ * Whisper-quiet depth-layered snowfall canvas that drifts softly behind the UI
+ * and gently parts near the cursor on desktop. Pauses automatically when hidden.
  */
 export function Snowfall() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -35,20 +32,25 @@ export function Snowfall() {
     let w = 0;
     let h = 0;
     let flakes: Flake[] = [];
-    const sparks: Spark[] = [];
     const pointer = { x: -9999, y: -9999, active: false };
     let raf = 0;
     let running = true;
 
-    const makeFlake = (initial: boolean): Flake => ({
-      x: Math.random() * w,
-      y: initial ? Math.random() * h : -10,
-      r: Math.random() * 1.8 + 0.4,
-      vx: (Math.random() - 0.5) * 0.3,
-      vy: Math.random() * 0.6 + 0.25,
-      a: Math.random() * 0.6 + 0.25,
-      phase: Math.random() * Math.PI * 2,
-    });
+    const makeFlake = (initial: boolean): Flake => {
+      const depth = Math.random();
+      const isGold = depth > 0.86;
+      return {
+        x: Math.random() * w,
+        y: initial ? Math.random() * h : -12,
+        r: 0.45 + depth * 1.45,
+        vx: (Math.random() - 0.5) * (0.12 + depth * 0.14),
+        vy: 0.16 + depth * 0.36,
+        a: isGold ? 0.14 + depth * 0.18 : 0.08 + depth * 0.24,
+        phase: Math.random() * Math.PI * 2,
+        depth,
+        tint: isGold ? "gold" : "white",
+      };
+    };
 
     const resize = () => {
       w = window.innerWidth;
@@ -58,83 +60,40 @@ export function Snowfall() {
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const target = Math.round(Math.min(160, (w * h) / 9000)) * (reduced ? 0.3 : 1);
-      flakes = Array.from({ length: target }, () => makeFlake(true));
-    };
-
-    const burst = (x: number, y: number, count: number) => {
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-        const speed = Math.random() * 3.2 + 1.2;
-        const max = 50 + Math.random() * 30;
-        sparks.push({
-          x,
-          y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 1,
-          life: max,
-          max,
-          hue: Math.floor(Math.random() * SPARK_COLORS.length),
-          size: Math.random() * 2.2 + 1,
-        });
-      }
-    };
-
-    const drawStar = (x: number, y: number, s: number) => {
-      ctx.beginPath();
-      ctx.moveTo(x, y - s * 2);
-      ctx.quadraticCurveTo(x, y, x + s * 2, y);
-      ctx.quadraticCurveTo(x, y, x, y + s * 2);
-      ctx.quadraticCurveTo(x, y, x - s * 2, y);
-      ctx.quadraticCurveTo(x, y, x, y - s * 2);
-      ctx.fill();
+      const base = Math.round(Math.min(90, (w * h) / 16000));
+      const count = Math.max(18, Math.round(base * (reduced ? 0.25 : 1)));
+      flakes = Array.from({ length: count }, () => makeFlake(true));
     };
 
     let t = 0;
     const tick = () => {
       if (!running) return;
-      t += 0.01;
+      t += 0.006;
       ctx.clearRect(0, 0, w, h);
 
       for (const f of flakes) {
-        f.phase += 0.01;
-        f.x += f.vx + Math.sin(f.phase + t) * 0.25;
+        f.phase += 0.006;
+        f.x += f.vx + Math.sin(f.phase + t) * (0.12 + f.depth * 0.16);
         f.y += f.vy;
 
         if (pointer.active) {
           const dx = f.x - pointer.x;
           const dy = f.y - pointer.y;
           const d2 = dx * dx + dy * dy;
-          const radius = 140;
+          const radius = 120;
           if (d2 < radius * radius) {
             const d = Math.sqrt(d2) || 1;
-            const force = (1 - d / radius) * 2.4;
+            const force = (1 - d / radius) * 0.9 * (0.4 + f.depth);
             f.x += (dx / d) * force;
             f.y += (dy / d) * force;
           }
         }
 
-        if (f.y > h + 10 || f.x < -20 || f.x > w + 20) Object.assign(f, makeFlake(false));
-        ctx.fillStyle = `rgba(255,255,255,${f.a})`;
+        if (f.y > h + 14 || f.x < -20 || f.x > w + 20) Object.assign(f, makeFlake(false));
+        ctx.fillStyle = f.tint === "gold" ? `rgba(246,223,167,${f.a})` : `rgba(255,255,255,${f.a})`;
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx.fill();
-      }
-
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i];
-        s.vx *= 0.96;
-        s.vy = s.vy * 0.96 + 0.06;
-        s.x += s.vx;
-        s.y += s.vy;
-        s.life -= 1;
-        if (s.life <= 0) {
-          sparks.splice(i, 1);
-          continue;
-        }
-        const k = s.life / s.max;
-        ctx.fillStyle = `rgba(${SPARK_COLORS[s.hue]},${k})`;
-        drawStar(s.x, s.y, s.size * (0.4 + k));
       }
 
       raf = requestAnimationFrame(tick);
@@ -149,10 +108,6 @@ export function Snowfall() {
     const onLeave = () => {
       pointer.active = false;
     };
-    const onDown = (e: PointerEvent) => {
-      if (reduced) return;
-      burst(e.clientX, e.clientY, e.pointerType === "mouse" ? 10 : 18);
-    };
     const onVisibility = () => {
       running = document.visibilityState === "visible";
       cancelAnimationFrame(raf);
@@ -163,7 +118,6 @@ export function Snowfall() {
     raf = requestAnimationFrame(tick);
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerdown", onDown, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
     document.addEventListener("visibilitychange", onVisibility);
 
@@ -172,11 +126,10 @@ export function Snowfall() {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerdown", onDown);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
-  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-20" />;
+  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-[2]" />;
 }

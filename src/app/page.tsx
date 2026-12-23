@@ -1,12 +1,31 @@
 import Link from "next/link";
 import { auth, signOut, ssoProviders } from "@/server/auth";
 import { signInWithSso } from "@/app/login/actions";
+import { DemoCodeChip } from "@/components/demo-code-chip";
 import { Magnetic } from "@/components/fx/magnetic";
 import { Reveal } from "@/components/fx/reveal";
 import { Tilt } from "@/components/fx/tilt";
+import { HeroShowcase } from "@/components/hero-showcase";
 import { ProviderGlyph } from "@/components/provider-glyph";
 import { SubmitButton } from "@/components/submit-button";
-import { GiftHero, GiftStack, LockIcon, ShuffleIcon, SparkleIcon, UsersIcon } from "@/components/graphics";
+import {
+  ArrowIcon,
+  CalendarIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  EmptyRoomsArt,
+  EyeOffIcon,
+  GiftIcon,
+  KeyIcon,
+  LockIcon,
+  LogoMark,
+  QrCodeArt,
+  QrIcon,
+  ShieldCheckIcon,
+  ShuffleIcon,
+  SparkleIcon,
+  UsersIcon,
+} from "@/components/graphics";
 import { Bezel, Eyebrow, IslandNav, PillLink } from "@/components/ui";
 
 async function doSignOut() {
@@ -14,76 +33,159 @@ async function doSignOut() {
   await signOut({ redirectTo: "/login" });
 }
 
-const STEPS = [
-  {
-    icon: UsersIcon,
-    title: "Gather the room",
-    body: "Share a link, a QR code or a short room code. People join from their phone in seconds.",
-  },
-  {
-    icon: ShuffleIcon,
-    title: "Draw in the dark",
-    body: "Pairs are drawn and encrypted on the server. Each person sees only who they give to.",
-  },
-  {
-    icon: SparkleIcon,
-    title: "Drop, guess, reveal",
-    body: "Leave gifts on drop day, guess your Santa, then reveal together.",
-  },
+const NAV_LINKS = [
+  { href: "#how-it-works", label: "How it works" },
+  { href: "#privacy", label: "Privacy" },
+  { href: "#features", label: "Features" },
+  { href: "#faq", label: "FAQ" },
 ];
 
-const TICKER = [
-  "No peeking",
-  "Join by QR",
-  "Wishlists",
-  "Exclusions",
-  "Gift drop day",
-  "Guess your Santa",
-  "Reveal party",
+const PHASES = [
+  { num: "01", title: "Open room", desc: "Share link, QR or 8-char code", icon: QrIcon },
+  { num: "02", title: "Lock roster", desc: "Freeze joins & set exclusions", icon: UsersIcon },
+  { num: "03", title: "Secret draw", desc: "Encrypted server-side pairing", icon: ShuffleIcon },
+  { num: "04", title: "Gift drop", desc: "Bring gifts & track collection", icon: GiftIcon },
+  { num: "05", title: "Guess & reveal", desc: "Unmask Santas together", icon: SparkleIcon },
+];
+
+const FAQS = [
+  {
+    q: "Can the organizer really not see who drew whom?",
+    a: "Correct. Pairings are generated and encrypted on the server with strict role separation. Even if the organizer participates, they only see their own match and aggregate room progress — never anyone else's receiver or wishlist.",
+  },
+  {
+    q: "How do coworkers or friends join a room?",
+    a: "Share a join link, display a printable QR code, or send the 8-character room code (free of look-alike characters like 0/O/1/I). Everyone signs in with SSO or a single-use magic link.",
+  },
+  {
+    q: "Can we prevent couples, managers, or last year's pairs?",
+    a: "Yes. Add exclusion pairs before running the draw. The assignment engine guarantees no self-matches and respects every exclusion rule, or tells the organizer cleanly if a set of rules conflicts.",
+  },
+  {
+    q: "What happens if someone withdraws after the draw?",
+    a: "The organizer can withdraw a participant before gift drop. The system splices their giver and receiver back together with minimal disruption, notifies only affected people, and asks them to re-acknowledge their updated match.",
+  },
 ];
 
 export default async function HomePage() {
   const session = await auth();
   if (!session?.user) return <Landing google={ssoProviders().some((p) => p.id === "google")} />;
 
+  const email = session.user.email ?? "Signed in";
+  const initial = email.trim().charAt(0).toUpperCase() || "S";
+
   return (
     <>
       <IslandNav>
+        <div className="hidden items-center gap-2 rounded-full bg-white/[0.04] py-1 pl-1.5 pr-3 text-[12px] text-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] sm:flex">
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#fb7185] to-[#9f1239] text-[11px] font-semibold text-white">
+            {initial}
+          </span>
+          <span className="max-w-[180px] truncate">{email}</span>
+        </div>
         <form action={doSignOut}>
           <button
             type="submit"
-            className="rounded-full px-4 py-2 text-sm text-muted transition-colors duration-500 ease-spring hover:bg-white/6 hover:text-foreground"
+            className="cursor-pointer rounded-full px-4 py-2 text-[13px] font-medium text-muted transition-colors duration-200 hover:bg-white/[0.07] hover:text-foreground"
           >
             Sign out
           </button>
         </form>
       </IslandNav>
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-4 pb-24 pt-32 sm:px-6 sm:pt-40">
-        <header className="flex flex-col gap-4">
-          <div className="rise">
-            <Eyebrow>Signed in</Eyebrow>
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-10 px-4 pb-24 pt-28 sm:px-6 sm:pt-36">
+        {/* Header */}
+        <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-3">
+            <div className="rise">
+              <Eyebrow>Workspace</Eyebrow>
+            </div>
+            <h1
+              className="rise text-4xl font-semibold leading-[0.98] tracking-[-0.04em] sm:text-6xl"
+              style={{ ["--d" as string]: "60ms" }}
+            >
+              My <span className="font-display font-normal italic text-festive">rooms</span>
+            </h1>
+            <p
+              className="rise max-w-md text-sm text-muted sm:text-[15px]"
+              style={{ ["--d" as string]: "120ms" }}
+            >
+              Signed in as <span className="text-foreground/90">{email}</span>. All active gift exchanges
+              appear here.
+            </p>
           </div>
-          <h1
-            className="rise text-5xl font-semibold leading-[0.95] tracking-[-0.04em] sm:text-7xl"
-            style={{ ["--d" as string]: "100ms" }}
-          >
-            My <span className="font-display font-normal italic text-festive">rooms</span>
-          </h1>
-          <p className="rise truncate text-sm text-muted" style={{ ["--d" as string]: "200ms" }}>
-            {session.user.email}
-          </p>
         </header>
 
-        <Reveal delay={250}>
-          <Bezel coreClassName="flex flex-col items-center gap-6 px-6 py-14 text-center sm:py-20">
-            <GiftStack className="w-56 sm:w-64" />
-            <div className="flex flex-col gap-2">
-              <h2 className="text-xl font-medium tracking-tight">No rooms yet</h2>
-              <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted">
-                You haven&apos;t joined any rooms yet. When someone invites you, open their link or scan their
-                QR code and the room shows up here.
+        {/* Quick stats bar */}
+        <div
+          className="rise grid grid-cols-1 gap-3 sm:grid-cols-3"
+          style={{ ["--d" as string]: "160ms" }}
+        >
+          {[
+            { label: "Active rooms", value: "0", meta: "Ready to join", icon: GiftIcon, tone: "text-foreground" },
+            { label: "Next reveal", value: "—", meta: "No upcoming date", icon: CalendarIcon, tone: "text-muted" },
+            {
+              label: "Privacy status",
+              value: "Verified",
+              meta: "Browser-bound session",
+              icon: ShieldCheckIcon,
+              tone: "text-pine",
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.label} className="surface-card flex items-center justify-between gap-4 px-5 py-4">
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-subtle">
+                    {item.label}
+                  </p>
+                  <p className={`mt-1 font-mono text-xl font-semibold tracking-tight ${item.tone}`}>
+                    {item.value}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">{item.meta}</p>
+                </div>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.045] text-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+                  <Icon className="h-5 w-5" />
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Empty state card */}
+        <Reveal delay={200}>
+          <Bezel coreClassName="flex flex-col items-center gap-7 px-6 py-16 text-center sm:px-10 sm:py-20">
+            <div className="relative">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 -z-10 scale-125 rounded-full bg-crimson/15 blur-3xl"
+              />
+              <EmptyRoomsArt className="w-56 sm:w-64" />
+            </div>
+
+            <div className="flex max-w-md flex-col gap-2.5">
+              <h2 className="text-2xl font-medium tracking-[-0.025em]">No rooms joined yet</h2>
+              <p className="text-sm leading-relaxed text-muted sm:text-[15px]">
+                When an organizer invites you to a holiday exchange, open their invite link or scan the QR
+                code and the room will appear right here.
               </p>
+            </div>
+
+            <div className="grid w-full max-w-2xl grid-cols-1 gap-3 pt-4 text-left sm:grid-cols-3">
+              {[
+                { step: "01", title: "Open an invite", body: "Tap a room link or scan the team QR code." },
+                { step: "02", title: "Add your wishlist", body: "Share likes, sizes, allergies, and links." },
+                { step: "03", title: "Unseal your match", body: "See who you draw when the room locks." },
+              ].map((s) => (
+                <div
+                  key={s.step}
+                  className="rounded-2xl bg-white/[0.025] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.065)]"
+                >
+                  <span className="font-mono text-[11px] text-gold">{s.step}</span>
+                  <h3 className="mt-2 text-sm font-medium text-foreground">{s.title}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">{s.body}</p>
+                </div>
+              ))}
             </div>
           </Bezel>
         </Reveal>
@@ -95,155 +197,345 @@ export default async function HomePage() {
 function Landing({ google }: { google: boolean }) {
   return (
     <>
-      <IslandNav>
-        <PillLinkSmall />
+      <IslandNav links={NAV_LINKS}>
+        <Link
+          href="/login"
+          className="group inline-flex h-9 items-center gap-1.5 rounded-full bg-[#f7f5f0] px-4 text-[13px] font-medium text-[#08080c] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] transition-all duration-200 hover:bg-white active:scale-[0.97]"
+        >
+          Sign in
+          <ArrowIcon className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+        </Link>
       </IslandNav>
 
       <main className="flex flex-1 flex-col">
-        {/* Hero: editorial split */}
-        <section className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-4 pb-16 pt-32 sm:px-6 md:min-h-dvh md:grid-cols-12 md:gap-8 md:pt-24">
-          <div className="flex flex-col gap-8 md:col-span-7">
+        {/* Hero */}
+        <section className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-14 px-4 pb-20 pt-28 sm:px-6 md:min-h-[calc(100dvh-2rem)] md:grid-cols-12 md:gap-10 md:pb-24 md:pt-28">
+          <div className="flex flex-col gap-7 md:col-span-7">
             <div className="rise">
-              <Eyebrow>Private by design</Eyebrow>
+              <Eyebrow tone="pine">Zero-knowledge holiday exchange</Eyebrow>
             </div>
+
             <h1
-              className="rise text-[clamp(3rem,9vw,6.5rem)] font-semibold leading-[0.9] tracking-[-0.05em]"
-              style={{ ["--d" as string]: "120ms" }}
+              className="rise text-[clamp(2.9rem,7.2vw,5.75rem)] font-semibold leading-[0.94] tracking-[-0.045em] text-foreground"
+              style={{ ["--d" as string]: "80ms" }}
             >
-              <span className="text-shine">The gift is</span>
-              <br />
-              <span className="text-shine">the </span>
-              <span className="font-display font-normal italic text-festive">only</span>
-              <br />
-              <span className="text-shine">surprise.</span>
+              The gift is the{" "}
+              <span className="font-display font-normal italic text-festive">only</span> surprise.
             </h1>
+
             <p
-              className="rise max-w-md text-lg leading-relaxed text-muted"
+              className="rise max-w-lg text-base leading-relaxed text-muted sm:text-lg"
+              style={{ ["--d" as string]: "160ms" }}
+            >
+              Run your office Secret Santa with cryptographic privacy. Everyone sees only who they give
+              to — not even the organizer can peek.
+            </p>
+
+            <div
+              className="rise flex flex-col items-stretch gap-3 sm:flex-row sm:items-center"
               style={{ ["--d" as string]: "240ms" }}
             >
-              Run your office gift exchange. Nobody, not even the organizer, can see who gives to whom.
-            </p>
-            <div className="rise flex flex-col gap-3 sm:flex-row" style={{ ["--d" as string]: "360ms" }}>
               <Magnetic>
-                <PillLink href="/login">Get started</PillLink>
+                <PillLink href="/login" variant="primary">
+                  Get started
+                </PillLink>
               </Magnetic>
-              {google && <GoogleSignIn />}
+              {google ? (
+                <GoogleSignIn />
+              ) : (
+                <PillLink href="#how-it-works" variant="ghost">
+                  See how it works
+                </PillLink>
+              )}
+            </div>
+
+            {/* Subtle trust proof row */}
+            <div
+              className="rise flex flex-wrap items-center gap-x-6 gap-y-2.5 pt-2 text-[12px] text-subtle"
+              style={{ ["--d" as string]: "320ms" }}
+            >
+              {[
+                "No peeking by design",
+                "Encrypted pairings",
+                "QR & room code join",
+              ].map((item) => (
+                <span key={item} className="inline-flex items-center gap-2">
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-pine/12 text-pine">
+                    <CheckIcon className="h-2.5 w-2.5" />
+                  </span>
+                  {item}
+                </span>
+              ))}
             </div>
           </div>
 
-          <div className="rise md:col-span-5" style={{ ["--d" as string]: "300ms" }}>
-            <Tilt className="mx-auto w-full max-w-md">
-              <Bezel className="group float">
-                <div className="relative overflow-hidden rounded-[inherit] px-6 pb-6 pt-10">
-                  <div
-                    aria-hidden
-                    className="absolute inset-x-0 top-0 h-2/3 bg-[radial-gradient(60%_60%_at_50%_30%,rgba(255,59,92,0.25),transparent)]"
-                  />
-                  <GiftHero className="relative mx-auto w-full max-w-[320px] [transform:translateZ(60px)]" />
-                  <div className="relative mt-2 flex items-center justify-between rounded-2xl bg-white/4 px-4 py-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] [transform:translateZ(30px)]">
-                    <div className="flex flex-col">
-                      <span className="text-[10px] uppercase tracking-[0.22em] text-muted">You give to</span>
-                      <span
-                        className="font-mono text-sm tracking-[0.3em] text-foreground/80"
-                        aria-label="hidden"
-                      >
-                        ••••••••
-                      </span>
-                    </div>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-pine/15 text-pine">
-                      <LockIcon className="h-4 w-4" />
-                    </span>
-                  </div>
-                </div>
-              </Bezel>
+          <div className="rise md:col-span-5" style={{ ["--d" as string]: "200ms" }}>
+            <Tilt max={5}>
+              <HeroShowcase />
             </Tilt>
-            <p className="mt-4 text-center text-xs text-muted/70">
-              <span className="hidden md:inline">Hover the gift</span>
-              <span className="md:hidden">Tap anywhere</span>
-            </p>
           </div>
         </section>
 
-        {/* Ticker */}
-        <div className="relative overflow-hidden border-y border-white/6 py-5 [mask-image:linear-gradient(90deg,transparent,#000_15%,#000_85%,transparent)]">
-          <div className="marquee flex w-max gap-10 whitespace-nowrap">
-            {[...TICKER, ...TICKER].map((t, i) => (
-              <span
-                key={i}
-                className="flex items-center gap-10 text-sm uppercase tracking-[0.25em] text-muted"
-              >
-                {t}
-                <SparkleIcon className="h-3.5 w-3.5 text-gold" />
-              </span>
-            ))}
-          </div>
-        </div>
+        {/* Lifecycle Strip */}
+        <section
+          id="how-it-works"
+          className="scroll-mt-24 border-y border-white/[0.06] bg-white/[0.012] py-14 sm:py-16"
+        >
+          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+            <Reveal className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-gold">
+                  The lifecycle
+                </p>
+                <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
+                  From invite link to reveal night.
+                </h2>
+              </div>
+              <p className="max-w-sm text-sm text-muted">
+                Every transition is automatic, auditable, and designed to keep the secret intact.
+              </p>
+            </Reveal>
 
-        {/* How it works: asymmetric bento */}
-        <section className="mx-auto w-full max-w-6xl px-4 py-24 sm:px-6 md:py-36">
-          <Reveal className="mb-12 flex flex-col items-start gap-4 md:mb-16">
-            <Eyebrow>How it works</Eyebrow>
-            <h2 className="max-w-2xl text-4xl font-semibold leading-none tracking-[-0.04em] sm:text-6xl">
-              Three steps. <span className="font-display font-normal italic text-festive">Zero</span> peeking.
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {PHASES.map((phase, idx) => {
+                const Icon = phase.icon;
+                return (
+                  <Reveal key={phase.num} delay={idx * 55}>
+                    <div className="surface-card group flex h-full flex-col justify-between gap-6 p-5 transition-transform duration-300 ease-spring hover:-translate-y-0.5">
+                      <div className="flex items-center justify-between">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.05] text-foreground/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] transition-colors duration-300 group-hover:bg-crimson/15 group-hover:text-crimson">
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <span className="font-mono text-[11px] text-subtle">{phase.num}</span>
+                      </div>
+                      <div>
+                        <h3 className="text-[15px] font-medium tracking-[-0.015em] text-foreground">
+                          {phase.title}
+                        </h3>
+                        <p className="mt-1 text-xs leading-relaxed text-muted">{phase.desc}</p>
+                      </div>
+                    </div>
+                  </Reveal>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Flagship Bento Grid */}
+        <section id="privacy" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-24 sm:px-6 md:py-32">
+          <Reveal className="mb-12 flex flex-col items-start gap-4 md:mb-14">
+            <Eyebrow tone="gold">Built for real teams</Eyebrow>
+            <h2 className="max-w-2xl text-3xl font-semibold leading-[1.05] tracking-[-0.04em] sm:text-5xl">
+              Privacy that holds up.{" "}
+              <span className="font-display font-normal italic text-festive">Craft</span> you can feel.
             </h2>
           </Reveal>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+          <div id="features" className="grid scroll-mt-24 grid-cols-1 gap-5 md:grid-cols-12">
+            {/* Primary Privacy Card */}
             <Reveal className="md:col-span-7 md:row-span-2">
               <Bezel
                 className="h-full"
-                coreClassName="flex h-full flex-col justify-between gap-10 overflow-hidden p-8 sm:p-10"
+                coreClassName="flex h-full flex-col justify-between gap-10 overflow-hidden p-7 sm:p-9"
               >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-crimson/15 text-crimson">
-                    <LockIcon className="h-6 w-6" />
+                <div className="flex items-center justify-between gap-4">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-crimson/14 text-crimson shadow-[inset_0_0_0_1px_rgba(244,63,94,0.28)]">
+                    <ShieldCheckIcon className="h-5 w-5" />
                   </span>
-                  <span className="font-mono text-xs text-muted">01 / privacy</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-pine/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-pine shadow-[inset_0_0_0_1px_rgba(52,211,153,0.25)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-pine" />
+                    Zero peeking
+                  </span>
                 </div>
-                <div className="relative flex justify-center py-4">
-                  <CipherGraphic />
+
+                {/* Encrypted Pairing Matrix Visual */}
+                <div className="relative mx-auto w-full max-w-md py-2">
+                  <div className="flex flex-col gap-2.5 font-mono text-xs sm:text-[13px]">
+                    {[
+                      { from: "slot_01", hash: "7f 3a •• 9c", to: "sealed" },
+                      { from: "slot_02", hash: "b4 •• 18 e2", to: "sealed" },
+                      { from: "slot_03", hash: "d9 60 4e ••", to: "sealed" },
+                      { from: "slot_04", hash: "•• 82 f1 0a", to: "sealed" },
+                    ].map((row, idx) => (
+                      <div
+                        key={row.from}
+                        className={`flex items-center justify-between rounded-xl px-4 py-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.065)] ${
+                          idx === 1 ? "bg-white/[0.05]" : "bg-white/[0.025]"
+                        }`}
+                      >
+                        <span className="text-muted">{row.from}</span>
+                        <span className="tracking-[0.16em] text-subtle">{row.hash}</span>
+                        <span className="inline-flex items-center gap-1.5 text-[11px] text-foreground/75">
+                          <LockIcon className="h-3 w-3 text-gold" />
+                          {row.to}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0b0c12] to-transparent"
+                  />
                 </div>
-                <div className="flex flex-col gap-3">
-                  <h3 className="text-2xl font-medium tracking-tight sm:text-3xl">
+
+                <div className="flex flex-col gap-2.5">
+                  <h3 className="text-2xl font-medium tracking-[-0.025em] sm:text-3xl">
                     Even the organizer is blindfolded.
                   </h3>
-                  <p className="max-w-md leading-relaxed text-muted">
-                    The person running the room manages dates and invites, but never sees who drew whom or
-                    reads private notes.
+                  <p className="max-w-md text-sm leading-relaxed text-muted sm:text-[15px]">
+                    Run dates, track acknowledgements, and manage withdrawals without ever seeing who
+                    drew whom or reading anyone&apos;s private wishlist.
                   </p>
                 </div>
               </Bezel>
             </Reveal>
 
-            {STEPS.slice(0, 2).map((s, i) => (
-              <Reveal key={s.title} delay={120 * (i + 1)} className="md:col-span-5">
-                <StepCard step={s} n={i + 1} />
-              </Reveal>
-            ))}
+            {/* QR & Instant Join Card */}
+            <Reveal delay={80} className="md:col-span-5">
+              <Bezel className="h-full" coreClassName="flex h-full flex-col justify-between gap-6 p-7">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-subtle">
+                      Effortless onboarding
+                    </p>
+                    <h3 className="mt-2 text-xl font-medium tracking-[-0.02em]">
+                      Join by link, QR, or code.
+                    </h3>
+                  </div>
+                  <div className="shrink-0 rounded-2xl bg-white/[0.05] p-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
+                    <QrCodeArt className="h-16 w-16" />
+                  </div>
+                </div>
+                <p className="text-sm leading-relaxed text-muted">
+                  Post the QR in Slack or on the kitchen whiteboard. Unambiguous 8-character codes keep
+                  joining frictionless from any phone.
+                </p>
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <DemoCodeChip code="HN4K-8R2P" />
+                  <span className="text-[11px] text-subtle">Click to copy</span>
+                </div>
+              </Bezel>
+            </Reveal>
 
-            <Reveal delay={120} className="md:col-span-12">
-              <StepCard step={STEPS[2]} n={3} wide />
+            {/* Wishlists & Exclusions Card */}
+            <Reveal delay={140} className="md:col-span-5">
+              <Bezel className="h-full" coreClassName="flex h-full flex-col justify-between gap-6 p-7">
+                <div>
+                  <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-subtle">
+                    Better gifting
+                  </p>
+                  <h3 className="mt-2 text-xl font-medium tracking-[-0.02em]">
+                    Wishlists & smart exclusions.
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">
+                    Collect likes, dislikes, sizes, and allergies visible only to a person&apos;s Santa —
+                    and rule out couples or repeat pairs cleanly.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { label: "Likes & dislikes", tone: "bg-white/[0.05] text-foreground/85" },
+                    { label: "Allergies", tone: "bg-crimson/12 text-[#fda4af]" },
+                    { label: "No couples", tone: "bg-gold/12 text-gold-bright" },
+                    { label: "Sizes", tone: "bg-white/[0.05] text-foreground/85" },
+                    { label: "Budget guard", tone: "bg-pine/12 text-pine" },
+                  ].map((chip) => (
+                    <span
+                      key={chip.label}
+                      className={`rounded-full px-3 py-1.5 text-[11px] font-medium shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] ${chip.tone}`}
+                    >
+                      {chip.label}
+                    </span>
+                  ))}
+                </div>
+              </Bezel>
+            </Reveal>
+
+            {/* Bottom Wide Security Strip */}
+            <Reveal delay={100} className="md:col-span-12">
+              <Bezel coreClassName="grid grid-cols-1 divide-y divide-white/[0.06] md:grid-cols-3 md:divide-x md:divide-y-0">
+                {[
+                  {
+                    icon: KeyIcon,
+                    title: "Browser-bound magic links",
+                    body: "Single-use sign-in links expire in 10 minutes and only work in the browser that requested them.",
+                  },
+                  {
+                    icon: EyeOffIcon,
+                    title: "Role separation enforced",
+                    body: "Organizer tools never unlock participant secrets. An admin who plays is treated identically to everyone else.",
+                  },
+                  {
+                    icon: GiftIcon,
+                    title: "Built for drop day & reveal",
+                    body: "Confirm deliveries, let teammates guess their Santa, and unmask every pairing together when it is time.",
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={item.title} className="flex flex-col gap-3 p-7">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.045] text-gold shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <h3 className="text-[16px] font-medium tracking-[-0.015em]">{item.title}</h3>
+                      <p className="text-sm leading-relaxed text-muted">{item.body}</p>
+                    </div>
+                  );
+                })}
+              </Bezel>
             </Reveal>
           </div>
         </section>
 
+        {/* FAQ */}
+        <section id="faq" className="mx-auto w-full max-w-3xl scroll-mt-24 px-4 pb-24 sm:px-6 md:pb-32">
+          <Reveal className="mb-10 text-center">
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-subtle">FAQ</p>
+            <h2 className="mt-2.5 text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">
+              Good questions. Clear answers.
+            </h2>
+          </Reveal>
+
+          <div className="flex flex-col gap-3">
+            {FAQS.map((item, idx) => (
+              <Reveal key={item.q} delay={idx * 45}>
+                <details className="surface-card group overflow-hidden transition-colors duration-200 open:bg-white/[0.04]">
+                  <summary className="flex cursor-pointer items-center justify-between gap-4 px-6 py-5 text-left text-[15px] font-medium text-foreground">
+                    <span>{item.q}</span>
+                    <ChevronDownIcon className="accordion-chevron h-4 w-4 shrink-0 text-muted transition-transform duration-300 ease-spring" />
+                  </summary>
+                  <div className="px-6 pb-5 pt-0 text-sm leading-relaxed text-muted">{item.a}</div>
+                </details>
+              </Reveal>
+            ))}
+          </div>
+        </section>
+
         {/* Closing CTA */}
-        <section className="mx-auto w-full max-w-4xl px-4 pb-28 sm:px-6 md:pb-40">
+        <section className="mx-auto w-full max-w-5xl px-4 pb-24 sm:px-6 md:pb-32">
           <Reveal>
-            <Bezel coreClassName="relative flex flex-col items-center gap-8 overflow-hidden px-6 py-16 text-center sm:py-24">
+            <Bezel coreClassName="relative flex flex-col items-center gap-7 overflow-hidden px-6 py-16 text-center sm:px-12 sm:py-24">
               <div
                 aria-hidden
-                className="absolute inset-0 bg-[radial-gradient(50%_60%_at_50%_100%,rgba(255,59,92,0.25),transparent)]"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_65%_at_50%_105%,rgba(225,29,72,0.26),transparent_70%),radial-gradient(40%_45%_at_50%_-5%,rgba(232,197,124,0.12),transparent_70%)]"
               />
-              <h2 className="relative text-4xl font-semibold leading-none tracking-[-0.04em] sm:text-6xl">
-                Ready when <span className="font-display font-normal italic text-festive">you</span> are.
+              <span className="foil-badge relative rounded-full px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-gold-bright">
+                Ready for the holidays
+              </span>
+              <h2 className="relative max-w-xl text-4xl font-semibold leading-[0.98] tracking-[-0.04em] sm:text-6xl">
+                Make this year&apos;s swap{" "}
+                <span className="font-display font-normal italic text-festive">unforgettable.</span>
               </h2>
-              <p className="relative max-w-md text-muted">
-                Sign in, create a room, and send the link to your team.
+              <p className="relative max-w-md text-sm leading-relaxed text-muted sm:text-base">
+                Sign in with SSO or a magic link, share your invite, and let the draw happen in the dark.
               </p>
-              <div className="relative flex flex-col items-center gap-3 sm:flex-row">
+              <div className="relative flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
                 <Magnetic>
-                  <PillLink href="/login">Start a room</PillLink>
+                  <PillLink href="/login" variant="primary">
+                    Start a room
+                  </PillLink>
                 </Magnetic>
                 {google && <GoogleSignIn />}
               </div>
@@ -251,9 +543,27 @@ function Landing({ google }: { google: boolean }) {
           </Reveal>
         </section>
 
-        <footer className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 pb-10 text-xs text-muted/70 sm:px-6">
-          <span>Secret Santa</span>
-          <span>Made for the holidays</span>
+        {/* Footer */}
+        <footer className="border-t border-white/[0.06] py-10">
+          <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-subtle sm:flex-row sm:px-6">
+            <div className="flex items-center gap-2.5 text-foreground/85">
+              <LogoMark className="h-5 w-5" />
+              <span className="font-medium tracking-tight">Secret Santa</span>
+              <span className="text-subtle">·</span>
+              <span className="text-subtle">Private by design</span>
+            </div>
+            <div className="flex items-center gap-6">
+              <Link href="#how-it-works" className="transition-colors hover:text-foreground">
+                How it works
+              </Link>
+              <Link href="#privacy" className="transition-colors hover:text-foreground">
+                Privacy
+              </Link>
+              <Link href="/login" className="transition-colors hover:text-foreground">
+                Sign in
+              </Link>
+            </div>
+          </div>
         </footer>
       </main>
     </>
@@ -263,71 +573,11 @@ function Landing({ google }: { google: boolean }) {
 /** One-click Google sign-in; same server action as the login page. */
 function GoogleSignIn() {
   return (
-    <form action={signInWithSso}>
+    <form action={signInWithSso} className="w-full sm:w-auto">
       <input type="hidden" name="provider" value="google" />
       <SubmitButton variant="ghost" icon={<ProviderGlyph id="google" />} pendingLabel="Redirecting…">
         Continue with Google
       </SubmitButton>
     </form>
-  );
-}
-
-function PillLinkSmall() {
-  return (
-    <Link
-      href="/login"
-      className="group inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-[#07080d] transition-transform duration-500 ease-spring hover:scale-[1.03] active:scale-[0.97]"
-    >
-      Sign in
-      <span className="transition-transform duration-500 ease-spring group-hover:translate-x-0.5">→</span>
-    </Link>
-  );
-}
-
-function StepCard({ step, n, wide = false }: { step: (typeof STEPS)[number]; n: number; wide?: boolean }) {
-  const Icon = step.icon;
-  return (
-    <Bezel
-      className="group h-full"
-      coreClassName={`flex h-full gap-6 p-8 ${wide ? "flex-col sm:flex-row sm:items-center sm:justify-between" : "flex-col"}`}
-    >
-      <div className="flex items-center justify-between gap-4">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/6 text-gold transition-transform duration-700 ease-spring group-hover:-rotate-6 group-hover:scale-110">
-          <Icon className="h-6 w-6" />
-        </span>
-        {!wide && <span className="font-mono text-xs text-muted">0{n + 1}</span>}
-      </div>
-      <div className={`flex flex-col gap-2 ${wide ? "sm:max-w-xl sm:flex-1" : ""}`}>
-        <h3 className="text-xl font-medium tracking-tight">{step.title}</h3>
-        <p className="leading-relaxed text-muted">{step.body}</p>
-      </div>
-      {wide && <span className="hidden font-mono text-xs text-muted sm:block">0{n + 1}</span>}
-    </Bezel>
-  );
-}
-
-/** Animated "pairs are encrypted" visual: names scramble behind a lock. */
-function CipherGraphic() {
-  const rows = ["a7 f2 9c 1e", "3b •• d4 80", "e9 51 •• c2", "0f 6a 8d ••"];
-  return (
-    <div className="relative w-full max-w-sm">
-      <div className="flex flex-col gap-2 font-mono text-sm text-muted/60">
-        {rows.map((r, i) => (
-          <div
-            key={i}
-            className="flex items-center justify-between rounded-xl bg-white/3 px-4 py-2.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]"
-          >
-            <span className="tracking-[0.2em]">{r}</span>
-            <span className="text-xs">→</span>
-            <span className="tracking-[0.3em] text-foreground/40">••••••</span>
-          </div>
-        ))}
-      </div>
-      <div className="absolute inset-0 flex items-center justify-center">
-        <span className="float flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-b from-[#ff4d6a] to-[#8f0b22] text-white shadow-[0_20px_60px_-10px_rgba(255,59,92,0.8),inset_0_1px_0_rgba(255,255,255,0.35)]">
-          <LockIcon className="h-9 w-9" />
-        </span>
-      </div>
-    </div>
   );
 }

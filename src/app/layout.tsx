@@ -23,12 +23,13 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "Secret Santa",
-  description: "Run an office Secret Santa without anyone, even the organizer, seeing who gives to whom.",
+  title: "Secret Santa — Zero-Knowledge Holiday Exchange",
+  description:
+    "Run a modern office Secret Santa without anyone — not even the organizer — seeing who gives to whom.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07080d",
+  themeColor: "#06060a",
   colorScheme: "dark",
 };
 
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
-      <body className="relative flex min-h-full flex-col overflow-x-hidden">
+      <body className="relative flex min-h-full flex-col overflow-x-clip bg-background text-foreground">
         <Backdrop />
         <Snowfall />
         <PointerFx />

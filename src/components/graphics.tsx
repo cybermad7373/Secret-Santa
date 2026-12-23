@@ -1,4 +1,4 @@
-/** Hand-built SVG illustrations and hairline icons. No external assets. */
+/** Crisp architectural SVG icons and brand illustrations. Zero external assets. */
 
 type IconProps = { className?: string };
 
@@ -6,20 +6,38 @@ export function LogoMark({ className = "h-7 w-7" }: IconProps) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden>
       <defs>
-        <linearGradient id="lm-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ff8fa3" />
-          <stop offset="0.5" stopColor="#ff3b5c" />
-          <stop offset="1" stopColor="#f5c76b" />
+        <linearGradient id="lm-foil" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#f6dfa7" />
+          <stop offset="0.48" stopColor="#f43f5e" />
+          <stop offset="1" stopColor="#e11d48" />
         </linearGradient>
       </defs>
-      <rect x="4" y="12" width="24" height="16" rx="4" fill="none" stroke="url(#lm-g)" strokeWidth="1.6" />
-      <rect x="2.5" y="8.5" width="27" height="5" rx="2" fill="none" stroke="url(#lm-g)" strokeWidth="1.6" />
-      <path d="M16 8.5V28" stroke="url(#lm-g)" strokeWidth="1.6" />
-      <path
-        d="M16 8.5c-2.5-5-8-5-7-1.5 0.6 2 4.5 1.8 7 1.5Zm0 0c2.5-5 8-5 7-1.5-0.6 2-4.5 1.8-7 1.5Z"
+      <rect
+        x="4.5"
+        y="12.5"
+        width="23"
+        height="15"
+        rx="3.5"
         fill="none"
-        stroke="url(#lm-g)"
-        strokeWidth="1.6"
+        stroke="url(#lm-foil)"
+        strokeWidth="1.65"
+      />
+      <rect
+        x="3"
+        y="8.5"
+        width="26"
+        height="4.5"
+        rx="2"
+        fill="none"
+        stroke="url(#lm-foil)"
+        strokeWidth="1.65"
+      />
+      <path d="M16 8.5v19" stroke="url(#lm-foil)" strokeWidth="1.65" />
+      <path
+        d="M16 8.5c-2.6-4.8-7.6-4.6-6.7-1.4.6 1.9 4.2 1.7 6.7 1.4Zm0 0c2.6-4.8 7.6-4.6 6.7-1.4-.6 1.9-4.2 1.7-6.7 1.4Z"
+        fill="none"
+        stroke="url(#lm-foil)"
+        strokeWidth="1.65"
         strokeLinejoin="round"
       />
     </svg>
@@ -33,10 +51,29 @@ export function ArrowIcon({ className = "h-4 w-4" }: IconProps) {
       className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.4"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden
     >
-      <path d="M7 17 17 7M9 7h8v8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+export function ArrowUpRightIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M7 17 17 7M9 7h8v8" />
     </svg>
   );
 }
@@ -48,12 +85,52 @@ export function LockIcon({ className = "h-5 w-5" }: IconProps) {
       className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.2"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden
     >
       <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
-      <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" strokeLinecap="round" />
-      <circle cx="12" cy="15.5" r="1.2" />
+      <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+      <circle cx="12" cy="15.5" r="1.15" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function ShieldCheckIcon({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M12 3 4.5 6.2v5.6c0 4.6 3.2 8.7 7.5 9.8 4.3-1.1 7.5-5.2 7.5-9.8V6.2L12 3Z" />
+      <path d="m8.8 12.1 2.2 2.2 4.4-4.6" />
+    </svg>
+  );
+}
+
+export function EyeOffIcon({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M9.9 4.2A9.8 9.8 0 0 1 12 4c5.2 0 8.9 4.2 10 8a15.3 15.3 0 0 1-3.2 5" />
+      <path d="M6.6 6.6A14.9 14.9 0 0 0 2 12c1.1 3.8 4.8 8 10 8 1.9 0 3.7-.6 5.2-1.6" />
+      <path d="M14.1 14.1a3 3 0 0 1-4.2-4.2" />
+      <path d="m3 3 18 18" />
     </svg>
   );
 }
@@ -65,12 +142,14 @@ export function UsersIcon({ className = "h-5 w-5" }: IconProps) {
       className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.2"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden
     >
-      <circle cx="9" cy="8" r="3.5" />
-      <path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" strokeLinecap="round" />
-      <path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.4 3.5 5.2" strokeLinecap="round" />
+      <circle cx="9" cy="8.2" r="3.4" />
+      <path d="M2.8 19.5c.8-3.4 3.2-5.2 6.2-5.2s5.4 1.8 6.2 5.2" />
+      <path d="M16.2 5.2a3.3 3.3 0 0 1 0 6.1M18 14.8c1.7.7 2.8 2.2 3.2 4.7" />
     </svg>
   );
 }
@@ -82,33 +161,32 @@ export function ShuffleIcon({ className = "h-5 w-5" }: IconProps) {
       className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.2"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden
     >
-      <path
-        d="M3 7h3.5c2 0 3.2.9 4.3 2.6l2.4 4.8c1.1 1.7 2.3 2.6 4.3 2.6H21M3 17h3.5c1.4 0 2.4-.4 3.2-1.2M14.3 8.2c.8-.8 1.8-1.2 3.2-1.2H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <path d="M3 7h3.5c2 0 3.2.9 4.3 2.6l2.4 4.8c1.1 1.7 2.3 2.6 4.3 2.6H21" />
+      <path d="M3 17h3.5c1.4 0 2.4-.4 3.2-1.2M14.3 8.2c.8-.8 1.8-1.2 3.2-1.2H21" />
+      <path d="m18.5 4.5 2.5 2.5-2.5 2.5M18.5 14.5 21 17l-2.5 2.5" />
     </svg>
   );
 }
 
-export function SparkleIcon({ className = "h-5 w-5" }: IconProps) {
+export function SparkleIcon({ className = "h-4 w-4" }: IconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
       className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.2"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden
     >
-      <path
-        d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7Z"
-        strokeLinejoin="round"
-      />
-      <path d="M19 15.5c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5Z" />
+      <path d="M12 3c.5 4.5 2.5 6.5 7 7-4.5.5-6.5 2.5-7 7-.5-4.5-2.5-6.5-7-7 4.5-.5 6.5-2.5 7-7Z" />
+      <path d="M19 16c.2 1.3.7 1.8 2 2-1.3.2-1.8.7-2 2-.2-1.3-.7-1.8-2-2 1.3-.2 1.8-.7 2-2Z" />
     </svg>
   );
 }
@@ -120,198 +198,347 @@ export function MailIcon({ className = "h-5 w-5" }: IconProps) {
       className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.2"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden
     >
       <rect x="3" y="5.5" width="18" height="13" rx="2.5" />
-      <path d="m3.5 7 8.5 6 8.5-6" strokeLinejoin="round" />
+      <path d="m3.6 7.2 8.4 5.8 8.4-5.8" />
     </svg>
   );
 }
 
-function Twinkles({ points }: { points: [number, number, number, number][] }) {
+export function GiftIcon({ className = "h-5 w-5" }: IconProps) {
   return (
-    <>
-      {points.map(([x, y, s, d], i) => (
-        <path
-          key={i}
-          className="twinkle"
-          style={{ ["--d" as string]: `${d}ms` }}
-          d={`M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}Z`}
-          fill="#fff6e0"
-        />
-      ))}
-    </>
-  );
-}
-
-/** Hero illustration: a gift box whose lid lifts and glows when its parent `.group` is hovered. */
-export function GiftHero({ className = "" }: IconProps) {
-  return (
-    <svg viewBox="0 0 400 400" className={className} aria-hidden>
-      <defs>
-        <linearGradient id="gh-box" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ff4d6a" />
-          <stop offset="1" stopColor="#8f0b22" />
-        </linearGradient>
-        <linearGradient id="gh-side" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#a20e29" />
-          <stop offset="1" stopColor="#5e0716" />
-        </linearGradient>
-        <linearGradient id="gh-lid" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ff7088" />
-          <stop offset="1" stopColor="#c8102e" />
-        </linearGradient>
-        <linearGradient id="gh-ribbon" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ffe4a8" />
-          <stop offset="0.5" stopColor="#f5c76b" />
-          <stop offset="1" stopColor="#b4862f" />
-        </linearGradient>
-        <radialGradient id="gh-glow" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#ffe9b8" stopOpacity="0.95" />
-          <stop offset="0.4" stopColor="#f5c76b" stopOpacity="0.4" />
-          <stop offset="1" stopColor="#f5c76b" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="gh-floor" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#000" stopOpacity="0.6" />
-          <stop offset="1" stopColor="#000" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      <ellipse cx="200" cy="338" rx="130" ry="18" fill="url(#gh-floor)" />
-
-      {/* light escaping from inside the box */}
-      <ellipse
-        cx="200"
-        cy="170"
-        rx="150"
-        ry="120"
-        fill="url(#gh-glow)"
-        className="origin-center scale-75 opacity-40 transition-all duration-1000 ease-[var(--ease-spring)] [transform-box:fill-box] group-hover:scale-110 group-hover:opacity-100"
-      />
-
-      {/* box body */}
-      <path d="M90 180h220v130a20 20 0 0 1-20 20H110a20 20 0 0 1-20-20Z" fill="url(#gh-box)" />
-      <path d="M270 180h40v130a20 20 0 0 1-20 20h-20Z" fill="url(#gh-side)" opacity="0.7" />
-      <rect x="185" y="180" width="30" height="150" fill="url(#gh-ribbon)" />
-      <path d="M90 196h220" stroke="#000" strokeOpacity="0.25" strokeWidth="6" />
-
-      {/* lid + bow: lifts on hover */}
-      <g className="transition-transform duration-1000 ease-[var(--ease-spring)] group-hover:-translate-y-8 group-hover:-rotate-6 [transform-box:fill-box] origin-bottom-left">
-        <rect x="76" y="148" width="248" height="42" rx="12" fill="url(#gh-lid)" />
-        <rect x="76" y="148" width="248" height="10" rx="5" fill="#fff" opacity="0.18" />
-        <rect x="183" y="148" width="34" height="42" fill="url(#gh-ribbon)" />
-        <path
-          d="M200 148c-18-40-70-52-74-24-3 20 40 26 74 24Z"
-          fill="none"
-          stroke="url(#gh-ribbon)"
-          strokeWidth="14"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M200 148c18-40 70-52 74-24 3 20-40 26-74 24Z"
-          fill="none"
-          stroke="url(#gh-ribbon)"
-          strokeWidth="14"
-          strokeLinejoin="round"
-        />
-        <circle cx="200" cy="146" r="13" fill="url(#gh-ribbon)" />
-      </g>
-
-      {/* gift tag with a question mark: the secret */}
-      <g className="origin-top transition-transform duration-1000 ease-[var(--ease-spring)] [transform-box:fill-box] group-hover:rotate-12">
-        <path d="M262 214l36 0 10 12v38l-46 0Z" fill="#f4f1ea" />
-        <circle cx="300" cy="226" r="3" fill="#8f0b22" />
-        <text
-          x="279"
-          y="256"
-          textAnchor="middle"
-          fontSize="30"
-          fontFamily="serif"
-          fontStyle="italic"
-          fill="#8f0b22"
-        >
-          ?
-        </text>
-      </g>
-
-      <Twinkles
-        points={[
-          [70, 110, 9, 0],
-          [330, 90, 12, 600],
-          [350, 230, 7, 1200],
-          [50, 250, 6, 400],
-          [140, 60, 6, 900],
-          [270, 40, 8, 1500],
-        ]}
-      />
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <rect x="3.5" y="10" width="17" height="10.5" rx="2" />
+      <rect x="2.5" y="7" width="19" height="3.2" rx="1" />
+      <path d="M12 7v13.5" />
+      <path d="M12 7c-1.8-3.2-5-3-4.4-.9.4 1.2 2.8 1 4.4.9Zm0 0c1.8-3.2 5-3 4.4-.9-.4 1.2-2.8 1-4.4.9Z" />
     </svg>
   );
 }
 
-/** Envelope with a sealed letter that rises on load. */
+export function CalendarIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M8 3v4M16 3v4M3.5 9.8h17" />
+    </svg>
+  );
+}
+
+export function QrIcon({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2" />
+      <rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2" />
+      <rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2" />
+      <path d="M14 14h2.5v2.5H14zM18.5 14h2v2.5M14 18.5h2.5v2M18.5 18.5h2v2" />
+    </svg>
+  );
+}
+
+export function CheckIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+export function CopyIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2" />
+      <path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5" />
+    </svg>
+  );
+}
+
+export function ChevronDownIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+export function AlertIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v4.5M12 16h.01" />
+    </svg>
+  );
+}
+
+export function KeyIcon({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <circle cx="8.5" cy="14.5" r="4.5" />
+      <path d="m11.8 11.2 8-8M16.5 6.5l2.5 2.5M14 9l2 2" />
+    </svg>
+  );
+}
+
+/** Stylized vector QR block for the invite bento card. */
+export function QrCodeArt({ className = "h-24 w-24" }: IconProps) {
+  return (
+    <svg viewBox="0 0 88 88" className={className} aria-hidden>
+      <rect x="2" y="2" width="84" height="84" rx="12" fill="#f7f5f0" />
+      {/* Finder patterns */}
+      <g fill="#0b0c12">
+        <rect x="11" y="11" width="20" height="20" rx="4" />
+        <rect x="14.5" y="14.5" width="13" height="13" rx="2" fill="#f7f5f0" />
+        <rect x="17.5" y="17.5" width="7" height="7" rx="1.2" />
+
+        <rect x="57" y="11" width="20" height="20" rx="4" />
+        <rect x="60.5" y="14.5" width="13" height="13" rx="2" fill="#f7f5f0" />
+        <rect x="63.5" y="17.5" width="7" height="7" rx="1.2" />
+
+        <rect x="11" y="57" width="20" height="20" rx="4" />
+        <rect x="14.5" y="60.5" width="13" height="13" rx="2" fill="#f7f5f0" />
+        <rect x="17.5" y="63.5" width="7" height="7" rx="1.2" />
+
+        {/* Data dots */}
+        <rect x="37" y="13" width="5" height="5" rx="1.2" />
+        <rect x="46" y="13" width="5" height="5" rx="1.2" />
+        <rect x="37" y="22" width="5" height="5" rx="1.2" />
+        <rect x="46" y="26" width="5" height="5" rx="1.2" />
+
+        <rect x="13" y="38" width="5" height="5" rx="1.2" />
+        <rect x="22" y="42" width="5" height="5" rx="1.2" />
+        <rect x="13" y="47" width="5" height="5" rx="1.2" />
+        <rect x="28" y="36" width="5" height="5" rx="1.2" />
+
+        <rect x="37" y="37" width="14" height="14" rx="4" fill="#e11d48" />
+        <circle cx="44" cy="44" r="3" fill="#f7f5f0" />
+
+        <rect x="57" y="37" width="5" height="5" rx="1.2" />
+        <rect x="66" y="37" width="5" height="5" rx="1.2" />
+        <rect x="72" y="44" width="5" height="5" rx="1.2" />
+        <rect x="59" y="46" width="5" height="5" rx="1.2" />
+
+        <rect x="37" y="57" width="5" height="5" rx="1.2" />
+        <rect x="46" y="57" width="5" height="5" rx="1.2" />
+        <rect x="37" y="66" width="5" height="5" rx="1.2" />
+        <rect x="46" y="71" width="5" height="5" rx="1.2" />
+
+        <rect x="57" y="58" width="5" height="5" rx="1.2" />
+        <rect x="66" y="62" width="5" height="5" rx="1.2" />
+        <rect x="72" y="57" width="5" height="5" rx="1.2" />
+        <rect x="57" y="70" width="9" height="5" rx="1.2" />
+        <rect x="70" y="70" width="7" height="5" rx="1.2" />
+      </g>
+    </svg>
+  );
+}
+
+/** Refined wax-sealed envelope graphic for the check-email page. */
 export function EnvelopeHero({ className = "" }: IconProps) {
   return (
-    <svg viewBox="0 0 240 200" className={className} aria-hidden>
+    <svg viewBox="0 0 220 160" className={className} aria-hidden>
       <defs>
-        <linearGradient id="ev-body" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ff4d6a" />
-          <stop offset="1" stopColor="#8f0b22" />
+        <linearGradient id="eh-card" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="1" stopColor="#ebe6dc" />
         </linearGradient>
-        <linearGradient id="ev-gold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ffe4a8" />
-          <stop offset="1" stopColor="#b4862f" />
+        <linearGradient id="eh-env" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#272936" />
+          <stop offset="1" stopColor="#14151e" />
+        </linearGradient>
+        <linearGradient id="eh-seal" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fb7185" />
+          <stop offset="0.5" stopColor="#e11d48" />
+          <stop offset="1" stopColor="#9f1239" />
+        </linearGradient>
+        <linearGradient id="eh-rim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#f6dfa7" stopOpacity="0.6" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0.08" />
         </linearGradient>
       </defs>
-      <ellipse cx="120" cy="186" rx="80" ry="8" fill="#000" opacity="0.4" />
-      <rect x="30" y="70" width="180" height="110" rx="14" fill="url(#ev-body)" />
-      <g className="rise" style={{ ["--d" as string]: "500ms" }}>
-        <rect x="52" y="30" width="136" height="100" rx="8" fill="#f4f1ea" />
-        <rect x="68" y="50" width="70" height="6" rx="3" fill="#c9c3b5" />
-        <rect x="68" y="64" width="104" height="6" rx="3" fill="#ddd8cc" />
-        <rect x="68" y="78" width="90" height="6" rx="3" fill="#ddd8cc" />
+
+      <ellipse cx="110" cy="148" rx="74" ry="7" fill="#000" opacity="0.55" />
+
+      {/* Envelope back */}
+      <rect x="24" y="48" width="172" height="94" rx="14" fill="url(#eh-env)" stroke="url(#eh-rim)" strokeWidth="1" />
+
+      {/* Rising letter */}
+      <g className="rise" style={{ ["--d" as string]: "220ms" }}>
+        <rect x="44" y="16" width="132" height="84" rx="8" fill="url(#eh-card)" />
+        <rect x="60" y="34" width="54" height="5" rx="2.5" fill="#e11d48" opacity="0.85" />
+        <rect x="60" y="47" width="96" height="4.5" rx="2.25" fill="#cfc9be" />
+        <rect x="60" y="58" width="80" height="4.5" rx="2.25" fill="#dbd6cc" />
+        <rect x="60" y="69" width="60" height="4.5" rx="2.25" fill="#dbd6cc" />
       </g>
-      <path d="M30 84l90 58 90-58v82a14 14 0 0 1-14 14H44a14 14 0 0 1-14-14Z" fill="url(#ev-body)" />
-      <path d="M30 180l70-52M210 180l-70-52" stroke="#000" strokeOpacity="0.2" strokeWidth="2" />
-      <circle cx="120" cy="136" r="16" fill="url(#ev-gold)" />
-      <path d="M114 136l4 4 8-8" stroke="#8f0b22" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      <Twinkles
-        points={[
-          [24, 40, 7, 0],
-          [214, 30, 9, 700],
-          [224, 110, 5, 1300],
-        ]}
+
+      {/* Envelope front pocket */}
+      <path
+        d="M24 62 L110 112 L196 62 V128 A14 14 0 0 1 182 142 H38 A14 14 0 0 1 24 128 Z"
+        fill="url(#eh-env)"
+        stroke="rgba(255,255,255,0.08)"
+        strokeWidth="1"
+      />
+      <path d="M26 138 L92 98 M194 138 L128 98" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
+
+      {/* Wax seal */}
+      <circle cx="110" cy="108" r="18" fill="url(#eh-seal)" />
+      <circle cx="110" cy="108" r="14" fill="none" stroke="rgba(246,223,167,0.5)" strokeWidth="1" />
+      <path
+        d="M103.5 108.5 L108 113 L117 103.5"
+        stroke="#fff6e0"
+        strokeWidth="2.2"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );
 }
 
-/** Empty-state illustration: three small wrapped gifts in a row. */
-export function GiftStack({ className = "" }: IconProps) {
-  const gifts = [
-    { x: 20, w: 70, h: 56, c: "#c8102e", d: 0 },
-    { x: 100, w: 84, h: 76, c: "#0f8a68", d: 150 },
-    { x: 194, w: 62, h: 48, c: "#b4862f", d: 300 },
-  ];
+/** Refined empty-state graphic: layered sealed cards. */
+export function EmptyRoomsArt({ className = "w-56" }: IconProps) {
   return (
-    <svg viewBox="0 0 276 120" className={className} aria-hidden>
-      {gifts.map((g, i) => {
-        const y = 110 - g.h;
-        return (
-          <g key={i} className="rise" style={{ ["--d" as string]: `${g.d}ms` }}>
-            <rect x={g.x} y={y} width={g.w} height={g.h} rx="8" fill={g.c} />
-            <rect x={g.x + g.w / 2 - 5} y={y} width="10" height={g.h} fill="#f5c76b" />
-            <rect x={g.x} y={y + g.h / 2 - 4} width={g.w} height="8" fill="#f5c76b" opacity="0.85" />
-            <path
-              d={`M${g.x + g.w / 2} ${y}c-6-12-20-14-20-6 0 6 12 7 20 6Zm0 0c6-12 20-14 20-6 0 6-12 7-20 6Z`}
-              fill="none"
-              stroke="#f5c76b"
-              strokeWidth="4"
-            />
-          </g>
-        );
-      })}
-      <path d="M0 111h276" stroke="#fff" strokeOpacity="0.12" />
+    <svg viewBox="0 0 240 132" className={className} aria-hidden>
+      <defs>
+        <linearGradient id="er-card-a" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="rgba(255,255,255,0.08)" />
+          <stop offset="1" stopColor="rgba(255,255,255,0.02)" />
+        </linearGradient>
+        <linearGradient id="er-seal" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fb7185" />
+          <stop offset="1" stopColor="#9f1239" />
+        </linearGradient>
+      </defs>
+
+      {/* Back left card */}
+      <g transform="rotate(-8 80 78)">
+        <rect
+          x="32"
+          y="34"
+          width="88"
+          height="62"
+          rx="12"
+          fill="url(#er-card-a)"
+          stroke="rgba(255,255,255,0.08)"
+        />
+        <rect x="44" y="48" width="38" height="4" rx="2" fill="rgba(255,255,255,0.12)" />
+        <rect x="44" y="58" width="56" height="4" rx="2" fill="rgba(255,255,255,0.07)" />
+      </g>
+
+      {/* Back right card */}
+      <g transform="rotate(8 160 78)">
+        <rect
+          x="120"
+          y="34"
+          width="88"
+          height="62"
+          rx="12"
+          fill="url(#er-card-a)"
+          stroke="rgba(255,255,255,0.08)"
+        />
+        <rect x="132" y="48" width="44" height="4" rx="2" fill="rgba(232,197,124,0.22)" />
+        <rect x="132" y="58" width="54" height="4" rx="2" fill="rgba(255,255,255,0.07)" />
+      </g>
+
+      {/* Front centerpiece card */}
+      <rect
+        x="62"
+        y="24"
+        width="116"
+        height="82"
+        rx="14"
+        fill="#11121b"
+        stroke="rgba(255,255,255,0.14)"
+      />
+      <rect x="78" y="40" width="52" height="5" rx="2.5" fill="rgba(255,255,255,0.22)" />
+      <rect x="78" y="52" width="84" height="4" rx="2" fill="rgba(255,255,255,0.08)" />
+      <rect x="78" y="80" width="42" height="10" rx="5" fill="rgba(255,255,255,0.06)" />
+
+      {/* Wax seal */}
+      <circle cx="152" cy="79" r="14" fill="url(#er-seal)" />
+      <circle cx="152" cy="79" r="10.5" fill="none" stroke="rgba(246,223,167,0.45)" strokeWidth="1" />
+      <path
+        d="M148 79h8M152 75v8"
+        stroke="#fff6e0"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        opacity="0.9"
+      />
     </svg>
   );
 }
