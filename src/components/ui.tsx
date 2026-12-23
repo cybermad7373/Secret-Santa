@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 import { ArrowIcon, LogoMark } from "./graphics";
 
 const buttonBase =
-  "inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg px-5 text-sm font-medium transition-colors duration-150 sm:w-auto";
+  "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-[15px] font-medium tracking-[-0.01em] transition-[transform,background-color,box-shadow,color] duration-200 active:scale-[0.96] sm:w-auto";
 
-export const pillPrimary = `${buttonBase} bg-crimson text-white hover:bg-[#e53555] active:bg-[#c81e3d]`;
+export const pillPrimary = `${buttonBase} btn-sheen bg-gradient-to-b from-[#fb7185] via-[#e11d48] to-[#be123c] text-white shadow-[0_12px_32px_-10px_rgba(225,29,72,0.72),inset_0_1px_0_rgba(255,255,255,0.3)] hover:shadow-[0_16px_38px_-10px_rgba(244,63,94,0.85)]`;
 
-export const pillLight = `${buttonBase} bg-foreground text-background hover:bg-white`;
+export const pillLight = `${buttonBase} bg-[#f8f6f2] text-[#09090b] shadow-[0_10px_28px_-12px_rgba(255,255,255,0.3)] hover:bg-white`;
 
-export const pillGhost = `${buttonBase} border border-white/10 bg-white/[0.03] text-foreground hover:bg-white/[0.07]`;
+export const pillGhost = `${buttonBase} glass text-foreground hover:bg-white/[0.08]`;
 
 export function IconWell({ children, tone = "light" }: { children?: ReactNode; tone?: "light" | "dark" }) {
   return (
@@ -38,13 +38,17 @@ export function PillLink({
   return (
     <Link href={href} className={`${styles} ${className}`}>
       <span>{children}</span>
+      {variant === "primary" && <ArrowIcon className="h-4 w-4" />}
     </Link>
   );
 }
 
-export function Eyebrow({ children }: { children: ReactNode; tone?: "pine" | "gold" | "crimson" }) {
+export function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center text-xs font-medium tracking-wide text-muted">{children}</span>
+    <span className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[11px] font-medium tracking-[0.06em] text-muted">
+      <span className="h-1.5 w-1.5 rounded-full bg-crimson shadow-[0_0_8px_rgba(244,63,94,0.8)]" />
+      {children}
+    </span>
   );
 }
 
@@ -57,7 +61,7 @@ export function Bezel({
   className?: string;
   coreClassName?: string;
 }) {
-  return <div className={`card ${className} ${coreClassName}`}>{children}</div>;
+  return <div className={`glass-strong rounded-3xl ${className} ${coreClassName}`}>{children}</div>;
 }
 
 export function IslandNav({
@@ -68,14 +72,14 @@ export function IslandNav({
   links?: { href: string; label: string }[];
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-background/85 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-background/70 backdrop-blur-xl">
       <nav
         aria-label="Primary"
-        className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6"
+        className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6"
       >
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-2 text-sm font-semibold tracking-tight text-foreground"
+          className="flex shrink-0 items-center gap-2 text-[15px] font-semibold tracking-tight text-foreground transition-opacity active:opacity-75"
         >
           <LogoMark className="h-5 w-5" />
           <span>Secret Santa</span>
@@ -102,5 +106,11 @@ export function IslandNav({
 }
 
 export function Backdrop() {
-  return null;
+  return (
+    <div className="ambient-bg" aria-hidden>
+      <span className="ambient-orb ambient-orb-1" />
+      <span className="ambient-orb ambient-orb-2" />
+      <span className="ambient-orb ambient-orb-3" />
+    </div>
+  );
 }

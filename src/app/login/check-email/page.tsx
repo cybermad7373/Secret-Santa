@@ -14,16 +14,16 @@ export default function CheckEmailPage() {
         </Link>
       </IslandNav>
 
-      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-16">
-        <div className="card flex flex-col items-center gap-5 p-8 text-center">
-          <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-foreground">
-            <MailIcon className="h-5 w-5" />
+      <main className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center px-4 py-12">
+        <div className="rise glass-strong flex flex-col items-center gap-5 rounded-3xl p-8 text-center">
+          <span className="btn-sheen flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#fb7185] via-[#e11d48] to-[#9f1239] text-white shadow-[0_12px_30px_-8px_rgba(225,29,72,0.8)]">
+            <MailIcon className="h-6 w-6" />
           </span>
 
           <div className="space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Check your email</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Check your email</h1>
             <p className="text-sm leading-relaxed text-muted">
-              We sent you a one-time sign-in link. Open it in this same browser within 10 minutes.
+              We sent a one-time sign-in link. Open it in this same browser within 10 minutes.
             </p>
           </div>
 
