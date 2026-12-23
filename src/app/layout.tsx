@@ -23,13 +23,13 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "Secret Santa — Zero-Knowledge Holiday Exchange",
+  title: "Secret Santa — Gift Exchange for Friends",
   description:
-    "Run a modern office Secret Santa without anyone — not even the organizer — seeing who gives to whom.",
+    "Skip the folded paper chits and group-chat spoilers. Draw names, share wishlists, and keep the secret until reveal night.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#06060a",
+  themeColor: "#0c0908",
   colorScheme: "dark",
 };
 

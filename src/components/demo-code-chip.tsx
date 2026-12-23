@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CheckIcon, CopyIcon } from "./graphics";
 
-export function DemoCodeChip({ code = "HN4K-8R2P" }: { code?: string }) {
+export function DemoCodeChip({ code = "HOLLY-8R" }: { code?: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -12,7 +12,7 @@ export function DemoCodeChip({ code = "HN4K-8R2P" }: { code?: string }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard may be blocked in some contexts; ignore silently.
+      // Clipboard may be blocked; ignore silently.
     }
   };
 
@@ -20,7 +20,7 @@ export function DemoCodeChip({ code = "HN4K-8R2P" }: { code?: string }) {
     <button
       type="button"
       onClick={handleCopy}
-      className="group inline-flex cursor-pointer items-center gap-2.5 rounded-xl bg-white/[0.045] px-3.5 py-2 font-mono text-sm tracking-[0.14em] text-foreground shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-all duration-200 hover:bg-white/[0.08] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] active:scale-[0.98]"
+      className="group inline-flex cursor-pointer items-center gap-2.5 rounded-xl bg-[#fff5e6]/[0.05] px-3.5 py-2 font-mono text-sm tracking-[0.14em] text-foreground shadow-[inset_0_0_0_1px_rgba(250,224,168,0.18)] transition-all duration-200 hover:bg-[#fff5e6]/[0.09] active:scale-[0.98]"
       aria-label={`Copy demo room code ${code}`}
     >
       <span>{code}</span>
