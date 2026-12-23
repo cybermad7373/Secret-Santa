@@ -47,11 +47,27 @@ const ROSTER = [
   { name: "Sam", initials: "SR", tint: "from-[#818cf8] to-[#4338ca]", ready: false },
 ];
 
+const CONFETTI = [
+  { tx: "-120px", ty: "-80px", rot: "160deg", c: "#fb7185", size: "h-2 w-2 rounded-full" },
+  { tx: "-75px", ty: "-125px", rot: "-140deg", c: "#f5d08a", size: "h-2 w-2 rotate-45" },
+  { tx: "-15px", ty: "-135px", rot: "200deg", c: "#34d399", size: "h-1.5 w-3 rounded-full" },
+  { tx: "55px", ty: "-128px", rot: "-180deg", c: "#f43f5e", size: "h-2 w-2 rounded-full" },
+  { tx: "112px", ty: "-88px", rot: "150deg", c: "#f5d08a", size: "h-2 w-2 rotate-45" },
+  { tx: "136px", ty: "-28px", rot: "-120deg", c: "#34d399", size: "h-1.5 w-2.5 rounded-full" },
+  { tx: "-134px", ty: "-20px", rot: "130deg", c: "#f5d08a", size: "h-1.5 w-2.5 rounded-full" },
+  { tx: "120px", ty: "38px", rot: "190deg", c: "#fb7185", size: "h-2 w-2 rounded-full" },
+  { tx: "-116px", ty: "42px", rot: "-160deg", c: "#34d399", size: "h-2 w-2 rotate-45" },
+  { tx: "-48px", ty: "-100px", rot: "220deg", c: "#fff6e5", size: "h-1.5 w-1.5 rounded-full" },
+  { tx: "42px", ty: "-96px", rot: "-200deg", c: "#fff6e5", size: "h-1.5 w-1.5 rounded-full" },
+  { tx: "86px", ty: "-64px", rot: "170deg", c: "#f43f5e", size: "h-1.5 w-2.5 rounded-full" },
+];
+
 export function HeroShowcase() {
   const [tab, setTab] = useState<Tab>("match");
   const [flipped, setFlipped] = useState(false);
   const [idx, setIdx] = useState(0);
   const [rippleKey, setRippleKey] = useState(0);
+  const [burstKey, setBurstKey] = useState(0);
 
   const friend = FRIENDS[idx];
 
@@ -64,7 +80,10 @@ export function HeroShowcase() {
   const handleToggleFlip = () => {
     triggerHaptic();
     setRippleKey((k) => k + 1);
-    setFlipped((f) => !f);
+    setFlipped((f) => {
+      if (!f) setBurstKey((b) => b + 1);
+      return !f;
+    });
   };
 
   const handleNext = () => {
@@ -73,6 +92,7 @@ export function HeroShowcase() {
     window.setTimeout(() => {
       setIdx((i) => (i + 1) % FRIENDS.length);
       setRippleKey((k) => k + 1);
+      setBurstKey((b) => b + 1);
       setFlipped(true);
     }, 320);
   };
@@ -122,7 +142,27 @@ export function HeroShowcase() {
       </div>
 
       {tab === "match" ? (
-        <div className="flip-scene float-card">
+        <div className="flip-scene float-card relative">
+          {burstKey > 0 && flipped && (
+            <div
+              key={burstKey}
+              aria-hidden
+              className="pointer-events-none absolute inset-0 z-20 overflow-visible"
+            >
+              {CONFETTI.map((p, i) => (
+                <span
+                  key={i}
+                  className={`confetti-piece ${p.size}`}
+                  style={{
+                    backgroundColor: p.c,
+                    ["--tx" as string]: p.tx,
+                    ["--ty" as string]: p.ty,
+                    ["--rot" as string]: p.rot,
+                  }}
+                />
+              ))}
+            </div>
+          )}
           <div className={`flip-card min-h-[296px] ${flipped ? "is-flipped" : ""}`}>
             {/* FRONT — Sealed card (tap to flip open) */}
             <button

@@ -5,6 +5,7 @@ import { DemoCodeChip } from "@/components/demo-code-chip";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { Reveal } from "@/components/fx/reveal";
 import { HeroShowcase } from "@/components/hero-showcase";
+import { MobileCtaBar } from "@/components/mobile-cta-bar";
 import { ProviderGlyph } from "@/components/provider-glyph";
 import { StepsCarousel } from "@/components/steps-carousel";
 import { SubmitButton } from "@/components/submit-button";
@@ -308,6 +309,7 @@ function Landing({ google }: { google: boolean }) {
           </Link>
         </div>
       </footer>
+      <MobileCtaBar />
     </>
   );
 }

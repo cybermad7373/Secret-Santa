@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowIcon, LogoMark } from "./graphics";
+import { ScrollProgress } from "./scroll-progress";
 
 const buttonBase =
   "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-[15px] font-medium tracking-[-0.01em] transition-[transform,background-color,box-shadow,color] duration-200 active:scale-[0.96] sm:w-auto";
@@ -101,6 +102,7 @@ export function IslandNav({
 
         <div className="flex shrink-0 items-center gap-2">{children}</div>
       </nav>
+      <ScrollProgress />
     </header>
   );
 }

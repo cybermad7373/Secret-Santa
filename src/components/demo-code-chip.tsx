@@ -7,6 +7,9 @@ export function DemoCodeChip({ code = "HOLLY-8R" }: { code?: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      navigator.vibrate?.(10);
+    }
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);

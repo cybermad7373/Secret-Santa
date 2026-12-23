@@ -235,6 +235,26 @@ body {
   animation: ring-pop 0.7s var(--ease-spring) forwards;
 }
 
+/* Crisp celebratory burst on 3D reveal */
+@keyframes confetti-burst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.35) rotate(var(--rot));
+  }
+}
+
+.confetti-piece {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  pointer-events: none;
+  animation: confetti-burst 0.85s var(--ease-spring) forwards;
+}
+
 /* Gentle idle float on mobile card */
 @keyframes float-card {
   0%,
